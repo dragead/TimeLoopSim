@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Life Sim</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app" id="app">
+
+    <!-- ===== Persistent sidebar ===== -->
+    <aside class="sidebar">
+
+      <div class="sidebar-head">
+        <div class="brand">Life Sim</div>
+        <div class="age" id="age">18yrs, 000days</div>
+
+        <div class="vitals">
+          <div class="vital vital-full money-vital" id="moneyVital" title="Click for income breakdown">
+            <div class="money-line">
+              <span class="vital-label">Money</span>
+              <span class="vital-value money" id="money">$100.00</span>
+            </div>
+            <div class="money-sub">
+              <span>Net/day</span>
+              <span class="net-value" id="netIncome">$0.00</span>
+              <span class="net-toggle" id="netToggle">&#9656;</span>
+            </div>
+          </div>
+
+          <div class="vital">
+            <span class="vital-label">Energy</span>
+            <span class="vital-value" id="energy">×1.00</span>
+          </div>
+          <div class="vital">
+            <span class="vital-label">Happiness</span>
+            <span class="vital-value" id="happiness">×1.00</span>
+          </div>
+
+          <div class="vital vital-full clickable" id="healthVital" title="Click for health breakdown">
+            <div class="health-line">
+              <span class="vital-label">Health</span>
+              <span class="vital-value" id="healthValue">0.0</span>
+              <span class="vital-sub" id="healthDeath">Death 0.1%/yr</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="money-breakdown" id="moneyBreakdown" hidden>
+          <div class="breakdown-section">
+            <div class="breakdown-title">Income</div>
+            <div class="breakdown-row"><span class="bd-label" id="bdJobLabel">Job</span><span class="bd-value" id="bdJobValue">$0.00</span></div>
+            <div class="breakdown-row"><span class="bd-label">Investing (est.)</span><span class="bd-value" id="bdInvestValue">$0.00</span></div>
+            <div class="breakdown-row total"><span class="bd-label">Total income</span><span class="bd-value" id="bdIncomeTotal">$0.00</span></div>
+          </div>
+          <div class="breakdown-section">
+            <div class="breakdown-title">Costs</div>
+            <div class="breakdown-row"><span class="bd-label" id="bdPropertyLabel">Property</span><span class="bd-value" id="bdPropertyValue">$0.00</span></div>
+            <div class="breakdown-row"><span class="bd-label" id="bdFoodLabel">Food</span><span class="bd-value" id="bdFoodValue">$0.00</span></div>
+            <div class="breakdown-row"><span class="bd-label" id="bdExerciseLabel">Exercise</span><span class="bd-value" id="bdExerciseValue">$0.00</span></div>
+            <div class="breakdown-row"><span class="bd-label" id="bdConsumablesLabel">Consumables</span><span class="bd-value" id="bdConsumablesValue">$0.00</span></div>
+            <div class="breakdown-row"><span class="bd-label" id="bdServicesLabel">Services</span><span class="bd-value" id="bdServicesValue">$0.00</span></div>
+            <div class="breakdown-row"><span class="bd-label" id="bdTuitionLabel">Tuition</span><span class="bd-value" id="bdTuitionValue">$0.00</span></div>
+            <div class="breakdown-row total"><span class="bd-label">Total costs</span><span class="bd-value" id="bdCostTotal">$0.00</span></div>
+          </div>
+          <div class="breakdown-row net-total"><span class="bd-label">Net / day</span><span class="bd-value" id="bdNetTotal">$0.00</span></div>
+        </div>
+
+        <div class="money-breakdown" id="healthBreakdown" hidden>
+          <div class="breakdown-title">Health breakdown</div>
+          <div class="breakdown-row"><span class="bd-label">Exercise</span><span class="bd-value" id="hbExercise">+0.000</span></div>
+          <div class="breakdown-row"><span class="bd-label">Food</span><span class="bd-value" id="hbFood">+0.000</span></div>
+          <div class="breakdown-row"><span class="bd-label">Consumables</span><span class="bd-value" id="hbConsumables">+0.000</span></div>
+          <div class="breakdown-row"><span class="bd-label">Job penalty</span><span class="bd-value" id="hbJob">0.000</span></div>
+          <div class="breakdown-row"><span class="bd-label">Age decay</span><span class="bd-value" id="hbDecay">-0.000</span></div>
+          <div class="breakdown-row total"><span class="bd-label">Net / day</span><span class="bd-value" id="hbNet">0.000</span></div>
+        </div>
+      </div>
+
+      <!-- Current focus: active job & active skill -->
+      <div class="focus">
+        <div class="focus-entry">
+          <div class="focus-head">
+            <span class="focus-label">Job</span>
+            <span class="focus-name" id="focusJobName">Burger Flipper</span>
+            <span class="focus-level" id="focusJobLevel">Lv 0</span>
+          </div>
+          <div class="focus-bar"><div class="focus-fill" id="focusJobFill"></div></div>
+        </div>
+        <div class="focus-entry">
+          <div class="focus-head">
+            <span class="focus-label">Skill</span>
+            <span class="focus-name" id="focusSkillName">Elbow Grease</span>
+            <span class="focus-level" id="focusSkillLevel">Lv 0</span>
+          </div>
+          <div class="focus-bar"><div class="focus-fill" id="focusSkillFill"></div></div>
+        </div>
+      </div>
+
+      <div class="sidebar-controls">
+        <button id="pauseBtn" class="pause-btn">Pause</button>
+        <button id="resetBtn" class="reset-btn" title="Reset current life">Reset</button>
+      </div>
+
+      <div class="save-controls">
+        <button id="exportBtn" title="Download save file">Export</button>
+        <button id="importBtn" title="Load save from a file">Import</button>
+        <button id="wipeBtn" class="wipe-btn" title="Delete save and all progress">Wipe</button>
+      </div>
+      <div class="file-status" id="fileStatus">Autosaving</div>
+
+      <div class="budget">
+        <div class="bar" id="bar"></div>
+        <div class="budget-text">
+          <span>Recreation: <b id="recreationText">5h 00m</b></span>
+          <span>Lazing: <b id="lazingText">3h 00m</b></span>
+        </div>
+      </div>
+
+      <div class="step-row">
+        <span class="step-label">Step</span>
+        <div class="chips" id="stepChips"></div>
+      </div>
+
+      <div class="cats" id="categories"></div>
+
+      <div class="sidebar-foot">
+        1 day ≈ 100 ms · Space to pause/resume
+      </div>
+
+    </aside>
+
+    <!-- ===== Main gameplay area ===== -->
+    <main class="main">
+      <div class="warning-banner" id="warningBanner" hidden>
+        <span class="warning-icon">⚠</span>
+        <span id="warningText"></span>
+        <button id="warningDismiss" class="warning-dismiss" title="Dismiss">×</button>
+      </div>
+      <nav class="tabs" id="tabs" role="tablist"></nav>
+      <section class="tab-content" id="tabContent"></section>
+    </main>
+
+  </div>
+
+  <!-- Toasts -->
+  <div class="toasts" id="toasts"></div>
+
+  <!-- Death / Rebirth overlay -->
+  <div class="death-overlay" id="deathOverlay" hidden>
+    <div class="death-modal">
+      <h2>You have died.</h2>
+      <p class="death-age" id="deathAge"></p>
+      <div class="death-summary" id="deathSummary"></div>
+      <p class="death-note">
+        Your knowledge echoes into the next life. Every level you reached is
+        remembered as a permanent XP multiplier.
+      </p>
+      <button id="rebirthBtn" class="rebirth-btn">Begin again</button>
+    </div>
+  </div>
+
+  <script src="game.js" defer></script>
+</body>
+</html>
