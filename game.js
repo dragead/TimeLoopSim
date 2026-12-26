@@ -15,7 +15,7 @@ const GI_BILL_DAYS      = DAYS_PER_YEAR * 3;
 const HEALTH_FLOOR              = -100;
 const HEALTH_DEATH_SCALE        = 101;
 const HEALTH_DECAY_BASE         = 0.03;
-const HEALTH_DECAY_AGE_FACTOR   = 100;
+const HEALTH_DECAY_AGE_FACTOR   = 1;
 const HEALTH_GAIN_DIMINISH_TAU  = 150;
 const HEALTH_ENERGY_PER_POINT   = 0.001;
 
