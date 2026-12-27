@@ -47,6 +47,50 @@ const TABS = [
 ];
 
 /* ============================================================
+   XP CURVES
+   ============================================================ */
+const DEFAULT_XP_MODEL = 'exponential'; // 'exponential' | 'linearBlock'
+
+const DEFAULT_LINEAR_BLOCK_CONFIG = {
+  startCost:        100,   // XP cost to reach level 1
+  gainPerLevel:     100,   // base per-level XP increase (slope of block 0)
+  changeInterval:    10,   // levels between slope increases
+  slopeChangeRate:  0.20,  // slope multiplies by (1 + rate) each new block
+};
+
+/**
+ * Returns the XP cost to REACH 1-indexed `targetLevel` under the linear-block model.
+ *   f(1) = startCost
+ *   block(n) = floor((n - 1) / changeInterval)
+ *   slope(b) = gainPerLevel * (1 + slopeChangeRate)^b
+ *   f(n) = f(n - 1) + slope(block(n))   for n >= 2
+ */
+function computeLinearBlockXp(targetLevel, cfg) {
+  if (targetLevel <= 1) return cfg.startCost;
+  let total = cfg.startCost;
+  for (let n = 2; n <= targetLevel; n++) {
+    const block = Math.floor((n - 1) / cfg.changeInterval);
+    total += cfg.gainPerLevel * Math.pow(1 + cfg.slopeChangeRate, block);
+  }
+  return total;
+}
+
+/**
+ * Unified xpNeeded: given a current 0-indexed level, returns the XP required
+ * to reach the next level.
+ *   - exponential: expBase * (1 + expRate)^level    (existing behavior)
+ *   - linearBlock: computeLinearBlockXp(level + 1, cfg)
+ */
+function computeXpNeeded(currentLevel, def) {
+  const model = def.xpModel || DEFAULT_XP_MODEL;
+  if (model === 'linearBlock') {
+    const cfg = def.xpConfig || DEFAULT_LINEAR_BLOCK_CONFIG;
+    return computeLinearBlockXp(currentLevel + 1, cfg);
+  }
+  return def.expBase * Math.pow(1 + def.expRate, currentLevel);
+}
+
+/* ============================================================
    JOB Definitions
    ============================================================ */
 const JOB_DEFS = [
@@ -63,15 +107,15 @@ const JOB_DEFS = [
   { id: 'ceo', name: 'CEO', group: 'BunMasters', basePay: 160.00, expBase: 1500, expRate: 0.10, requires: [{ kind: 'job', id: 'coo', level: 10 }] },
 
   /* ---------- Military — Enlisted ---------- */
-  { id: 'mil_e1', name: 'E-1 Private', group: 'Military — Enlisted', tag: 'military', basePay: 5.00, expBase: 150, expRate: 0.10, locks: { work: 720, sleep: 360 }, requires: [{ kind: 'health', value: 50 }] },
-  { id: 'mil_e2', name: 'E-2 Private First Class', group: 'Military — Enlisted', tag: 'military', basePay: 5.50, expBase: 190, expRate: 0.12, locks: { work: 720, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e1', level: 10, kind: 'health', value: 100}]},
-  { id: 'mil_e3', name: 'E-3 Specialist', group: 'Military — Enlisted', tag: 'military', basePay: 6.00, expBase: 240, expRate: 0.14, locks: { work: 720, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e2', level: 10, kind: 'health', value: 150 }] },
-  { id: 'mil_e4', name: 'E-4 Corporal', group: 'Military — Enlisted', tag: 'military', basePay: 7.00, expBase: 300, expRate: 0.15, locks: { work: 660, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e3', level: 10, kind: 'health', value: 200 }] },
-  { id: 'mil_e5', name: 'E-5 Sergeant', group: 'Military — Enlisted', tag: 'military', basePay: 7.50, expBase: 380, expRate: 0.16, locks: { work: 660, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e4', level: 10, kind: 'health', value: 250 }] },
-  { id: 'mil_e6', name: 'E-6 Staff Sergeant', group: 'Military — Enlisted', tag: 'military', basePay: 8.00, expBase: 480, expRate: 0.17, locks: { work: 660, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e5', level: 10, kind: 'health', value: 300 }] },
-  { id: 'mil_e7', name: 'E-7 Sergeant First Class', group: 'Military — Enlisted', tag: 'military', basePay: 9.00, expBase: 600, expRate: 0.18, locks: { work: 600, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_e6', level: 10, kind: 'health', value: 350 }] },
-  { id: 'mil_e8', name: 'E-8 Master Sergeant', group: 'Military — Enlisted', tag: 'military', basePay: 10.00, expBase: 750, expRate: 0.19, locks: { work: 600, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_e7', level: 10, kind: 'health', value: 400 }] },
-  { id: 'mil_e9', name: 'E-9 Sergeant Major', group: 'Military — Enlisted', tag: 'military', basePay: 12.00, expBase: 950, expRate: 0.20, locks: { work: 600, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_e8', level: 10, kind: 'health', value: 500 }] },
+  { id: 'mil_e1', name: 'E-1 Private', group: 'Military — Enlisted', tag: 'military', basePay: 5.00, expBase: 100, expRate: 0.10, locks: { work: 720, sleep: 360 }, requires: [{ kind: 'health', value: 50 }] },
+  { id: 'mil_e2', name: 'E-2 Private First Class', group: 'Military — Enlisted', tag: 'military', basePay: 5.50, expBase: 400, expRate: 0.12, locks: { work: 720, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e1', level: 10, kind: 'health', value: 100}]},
+  { id: 'mil_e3', name: 'E-3 Specialist', group: 'Military — Enlisted', tag: 'military', basePay: 6.00, expBase: 1600, expRate: 0.14, locks: { work: 720, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e2', level: 10, kind: 'health', value: 150 }] },
+  { id: 'mil_e4', name: 'E-4 Corporal', group: 'Military — Enlisted', tag: 'military', basePay: 7.00, expBase: 3200, expRate: 0.15, locks: { work: 660, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e3', level: 10, kind: 'health', value: 200 }] },
+  { id: 'mil_e5', name: 'E-5 Sergeant', group: 'Military — Enlisted', tag: 'military', basePay: 7.50, expBase: 6400, expRate: 0.16, locks: { work: 660, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e4', level: 10, kind: 'health', value: 250 }] },
+  { id: 'mil_e6', name: 'E-6 Staff Sergeant', group: 'Military — Enlisted', tag: 'military', basePay: 8.00, expBase: 12800, expRate: 0.17, locks: { work: 660, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e5', level: 10, kind: 'health', value: 300 }] },
+  { id: 'mil_e7', name: 'E-7 Sergeant First Class', group: 'Military — Enlisted', tag: 'military', basePay: 9.00, expBase: 25600, expRate: 0.18, locks: { work: 600, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_e6', level: 10, kind: 'health', value: 350 }] },
+  { id: 'mil_e8', name: 'E-8 Master Sergeant', group: 'Military — Enlisted', tag: 'military', basePay: 10.00, expBase: 52000, expRate: 0.19, locks: { work: 600, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_e7', level: 10, kind: 'health', value: 400 }] },
+  { id: 'mil_e9', name: 'E-9 Sergeant Major', group: 'Military — Enlisted', tag: 'military', basePay: 12.00, expBase: 100000, expRate: 0.20, locks: { work: 600, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_e8', level: 10, kind: 'health', value: 500 }] },
 
   /* ---------- Military — OCS ---------- */
   { id: 'mil_ocs', name: 'Officer Candidate', group: 'Military — OCS', tag: 'military', basePay: 8.00, expBase: 4000, expRate: 0.10, locks: { work: 720, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e5', level: 10 }] },
@@ -146,8 +190,8 @@ const JOB_DEFS = [
    ============================================================ */
 const SKILL_DEFS = [
   /* Life Skills */
-  { id: 'elbow_grease', name: 'Leadership', group: 'Life Skills', expBase: 100, expRate: 0.05, bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', requires: [] },
-  { id: 'research_methods', name: 'Research Methods', group: 'Life Skills', expBase: 100, expRate: 0.05, bonusType: 'researchExp', bonusBase: 0.01, bonusScale: 'linear', requires: [] },
+  { id: 'elbow_grease', name: 'Leadership', group: 'Life Skills',  xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', requires: [] },
+  { id: 'research_methods', name: 'Research Methods', group: 'Life Skills',  xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'researchExp', bonusBase: 0.01, bonusScale: 'linear', requires: [] },
   { id: 'self_help', name: 'Self Help Manuals', group: 'Life Skills', expBase: 100, expRate: 0.10, bonusType: 'energy', bonusBase: 0.01, bonusScale: 'linear', requires: [{ kind: 'skill', id: 'elbow_grease', level: 10 }] },
   { id: 'meditation', name: 'Meditation', group: 'Life Skills', expBase: 100, expRate: 0.10, bonusType: 'happiness', bonusBase: 0.01, bonusScale: 'linear', requires: [{ kind: 'skill', id: 'research_methods', level: 20 }] },
   { id: 'time_management', name: 'Time Management Courses', group: 'Life Skills', expBase: 100, expRate: 0.10, bonusType: 'lazingTime', bonusBase: 0.01, requires: [{ kind: 'skill', id: 'self_help', level: 30 }, { kind: 'skill', id: 'research_methods', level: 30 }] },
@@ -175,7 +219,7 @@ const SKILL_DEFS = [
   { id: 'eng_pro_dev2', name: 'Statics', group: 'Professional Development', expBase: 100, expRate: 0.15, bonusType: 'pay', bonusBase: 0.01, bonusScale: 'log', scope: { group: 'Engineering' }, requires: [{kind: 'skill', id:'engineering', level: 50}] },
 
   { id: 'prog_pro_dev', name: 'Algorithms', group: 'Professional Development', expBase: 100, expRate: 0.15, bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Yugle' }, requires: [{kind: 'skill', id:'programming', level: 50}] },
-  { id: 'prog_pro_dev2', name: 'Software Engineering', group: 'Professional Development', expBase: 100, expRate: 0.15, bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Yugle' }, requires: [{kind: 'skill', id:'Algorithms', level: 50}] },
+  { id: 'prog_pro_dev2', name: 'Software Engineering', group: 'Professional Development', expBase: 100, expRate: 0.15, bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Yugle' }, requires: [{kind: 'skill', id:'prog_pro_dev', level: 50}] },
 
   { id: 'law_pro_dev', name: 'Ethics', group: 'Professional Development', expBase: 100, expRate: 0.15, bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Law' }, requires: [{kind: 'skill', id:'law', level: 50}] },
   { id: 'law_pro_dev2', name: 'Case Law', group: 'Professional Development', expBase: 100, expRate: 0.15, bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Law' }, requires: [{kind: 'skill', id:'law_pro_dev', level: 50}] },
@@ -446,13 +490,15 @@ class Progression {
     this.secret   = !!def.secret;
     this.expBase  = def.expBase;
     this.expRate  = def.expRate;
+    this.xpModel  = def.xpModel || null;
+    this.xpConfig = def.xpConfig || null;
     this.requires = def.requires || [];
     this.level    = 0;
     this.xp       = 0;
   }
 
   get xpNeeded() {
-    return this.expBase * Math.pow(1 + this.expRate, this.level);
+    return computeXpNeeded(this.level, this);
   }
 
   get progress() {
