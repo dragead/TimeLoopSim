@@ -228,9 +228,9 @@ const FOOD_DEFS = [
 
 const EXERCISE_DEFS = [
   { id: 'jogging', name: 'Jogging', dailyCost: 5, health: 0.10, timeCost: 30 },
-  { id: 'home_workout', name: 'Home Workout', dailyCost: 50, health: 0.20, timeCost: 60, energy: 0.02 },
-  { id: 'gym', name: 'Gym Membership', dailyCost: 500, health: 0.30, timeCost: 90, energy: 0.05 },
-  { id: 'personal_trainer', name: 'Personal Trainer', dailyCost: 1000, health: 0.50, timeCost: 90, energy: 0.12, happiness: 0.05 },
+  { id: 'home_workout', name: 'Home Workout', dailyCost: 50, health: 0.15, timeCost: 60, energy: 0.02 },
+  { id: 'gym', name: 'Gym Membership', dailyCost: 500, health: 0.20, timeCost: 90, energy: 0.05 },
+  { id: 'personal_trainer', name: 'Personal Trainer', dailyCost: 1000, health: 0.25, timeCost: 90, energy: 0.12, happiness: 0.05 },
 ];
 
 const CONSUMABLE_DEFS = [
@@ -934,7 +934,7 @@ function ageParts() {
 
 function healthDecayPerDay(age) {
   //let decay = HEALTH_DECAY_BASE * (1 + annualDeathRate(age) * HEALTH_DECAY_AGE_FACTOR);
-  let decay = HEALTH_DECAY_BASE * (1 + ((age-18)**1.8)/60 * HEALTH_DECAY_AGE_FACTOR);
+  let decay = HEALTH_DECAY_BASE * (1 + ((age-18)**2.0)/60 * HEALTH_DECAY_AGE_FACTOR);
   if (meta.unlocks.healthcare) decay *= 0.5;
   decay *= itemHealthDecayMult();
   return decay;
