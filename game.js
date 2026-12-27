@@ -222,7 +222,7 @@ const FOOD_DEFS = [
   { id: 'fast_food', name: 'Fast Food', dailyCost: 150, happiness: 0.20, energy: 0.20, timeCost: 30, health: -0.06 },
   { id: 'restaurant', name: 'Restaurant Dining', dailyCost: 500, happiness: 0.60, energy: 0.30, timeCost: 60, health: 0.02 },
   { id: 'personal_chef', name: 'Personal Chef', dailyCost: 2000, happiness: 0.95, energy: 0.90, timeCost: 0, health: 0.12 },
-  { id: 'executive_catering', name: 'Executive Catering', dailyCost: 20000, happiness: 1.5, energy: 1.5, timeCost: 0, health: 0.10, requiresUnlock: 'executiveCatering' },
+  { id: 'executive_catering', name: 'Executive Catering', dailyCost: 20000, happiness: 1.5, energy: 1.5, timeCost: 0, health: 0.20, requiresUnlock: 'executiveCatering' },
   { id: 'mess_hall', name: 'Mess Hall', dailyCost: 0, happiness: 0.10, energy: 0.20, timeCost: 0, health: 0.02, requiresTag: 'military' },
 ];
 
@@ -934,7 +934,7 @@ function ageParts() {
 
 function healthDecayPerDay(age) {
   //let decay = HEALTH_DECAY_BASE * (1 + annualDeathRate(age) * HEALTH_DECAY_AGE_FACTOR);
-  let decay = HEALTH_DECAY_BASE * (1 + ((age-18)**2)/60 * HEALTH_DECAY_AGE_FACTOR);
+  let decay = HEALTH_DECAY_BASE * (1 + ((age-18)**1.8)/60 * HEALTH_DECAY_AGE_FACTOR);
   if (meta.unlocks.healthcare) decay *= 0.5;
   decay *= itemHealthDecayMult();
   return decay;
