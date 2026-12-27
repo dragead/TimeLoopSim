@@ -942,9 +942,7 @@ function healthDecayPerDay(age) {
 
 function effectiveExerciseHealth(rawGain) {
   let gain = rawGain * itemExerciseHealthMult();
-  if (gain <= 0) return gain;
-  if (health <= 0) return gain;
-  return gain * Math.exp(-health / HEALTH_GAIN_DIMINISH_TAU);
+  return gain
 }
 
 function tradeSchoolReductionMult(job) {
