@@ -567,7 +567,7 @@ class Skill extends Progression {
     const lv = this.level;
     switch (this.bonusScale) {
       case 'exp': return this.bonusBase * Math.pow(1 + this.bonusRate, lv - 1);
-      case 'log': return this.bonusBase * Math.log10(lv + 1);
+      case 'log': return this.bonusBase * Math.log2(lv + 1);
       default:    return this.bonusBase * lv;
     }
   }
