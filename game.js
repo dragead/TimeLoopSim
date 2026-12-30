@@ -1,4 +1,4 @@
-/* ============================================================
+inutes_per_day/* ============================================================
    CONFIG
    ============================================================ */
 const MINUTES_PER_DAY   = 24 * 60;
@@ -49,22 +49,49 @@ const TABS = [
 /* ============================================================
    XP CURVES
    ============================================================ */
+/* ============================================================
+   XP CURVES
+   ============================================================ */
 const DEFAULT_XP_MODEL = 'exponential'; // 'exponential' | 'linearBlock'
 
-const DEFAULT_LINEAR_BLOCK_CONFIG = {
-  startCost:        100,   // XP cost to reach level 1
-  gainPerLevel:     100,   // base per-level XP increase (slope of block 0)
-  changeInterval:    10,   // levels between slope increases
-  slopeChangeRate:  0.20,  // slope multiplies by (1 + rate) each new block
+// Named presets for the linear-block model. Assign via `xpConfig: 'moderate'`
+// on any job/skill def. Shape is fixed (interval 10, rate 20%); tiers scale
+// magnitude by 2x each.
+const XP_PRESETS = {
+  trivial:    { startCost:  50, gainPerLevel:  50, changeInterval: 50, slopeChangeRate: 1.00 },
+  easy:       { startCost: 100, gainPerLevel: 100, changeInterval: 25, slopeChangeRate: 1.00 },
+  moderate:   { startCost: 200, gainPerLevel: 200, changeInterval: 10, slopeChangeRate: 1.00 },
+  severe:     { startCost: 400, gainPerLevel: 400, changeInterval: 5, slopeChangeRate: 1.00 },
+  impossible: { startCost: 800, gainPerLevel: 800, changeInterval: 2, slopeChangeRate: 1.00 },
 };
 
-/**
- * Returns the XP cost to REACH 1-indexed `targetLevel` under the linear-block model.
- *   f(1) = startCost
- *   block(n) = floor((n - 1) / changeInterval)
- *   slope(b) = gainPerLevel * (1 + slopeChangeRate)^b
- *   f(n) = f(n - 1) + slope(block(n))   for n >= 2
- */
+const DEFAULT_LINEAR_BLOCK_CONFIG = XP_PRESETS.moderate;
+
+const _xpPresetWarned = new Set();
+
+function resolveXpConfig(cfg) {
+  if (!cfg) return DEFAULT_LINEAR_BLOCK_CONFIG;
+  if (typeof cfg === 'string') {
+    const key = cfg.toLowerCase();
+    const preset = XP_PRESETS[key];
+    if (!preset) {
+      if (!_xpPresetWarned.has(key)) {
+        _xpPresetWarned.add(key);
+        console.warn(`Unknown xpConfig preset "${cfg}". Using moderate.`);
+      }
+      return DEFAULT_LINEAR_BLOCK_CONFIG;
+    }
+    return preset;
+  }
+  return cfg; // already an object
+}
+
+function getXpModel(def) {
+  if (def.xpModel) return def.xpModel;          // explicit override wins
+  if (def.xpConfig) return 'linearBlock';       // presence of xpConfig implies linear-block
+  return DEFAULT_XP_MODEL;
+}
+
 function computeLinearBlockXp(targetLevel, cfg) {
   if (targetLevel <= 1) return cfg.startCost;
   let total = cfg.startCost;
@@ -75,16 +102,10 @@ function computeLinearBlockXp(targetLevel, cfg) {
   return total;
 }
 
-/**
- * Unified xpNeeded: given a current 0-indexed level, returns the XP required
- * to reach the next level.
- *   - exponential: expBase * (1 + expRate)^level    (existing behavior)
- *   - linearBlock: computeLinearBlockXp(level + 1, cfg)
- */
 function computeXpNeeded(currentLevel, def) {
-  const model = def.xpModel || DEFAULT_XP_MODEL;
+  const model = getXpModel(def);
   if (model === 'linearBlock') {
-    const cfg = def.xpConfig || DEFAULT_LINEAR_BLOCK_CONFIG;
+    const cfg = resolveXpConfig(def.xpConfig);
     return computeLinearBlockXp(currentLevel + 1, cfg);
   }
   return def.expBase * Math.pow(1 + def.expRate, currentLevel);
@@ -95,94 +116,104 @@ function computeXpNeeded(currentLevel, def) {
    ============================================================ */
 const JOB_DEFS = [
   /* ---------- BunMasters ---------- */
-  { id: 'burger_flipper', name: 'Burger Flipper', group: 'BunMasters', basePay: 7.25, expBase: 100, expRate: 0.10, requires: [] },
-  { id: 'line_cook', name: 'Line Cook', group: 'BunMasters', basePay: 12.00, expBase: 150, expRate: 0.10, requires: [{ kind: 'job', id: 'burger_flipper', level: 10 }] },
-  { id: 'shift_leader', name: 'Shift Leader', group: 'BunMasters', basePay: 15.50, expBase: 210, expRate: 0.10, requires: [{ kind: 'job', id: 'line_cook', level: 10 }] },
-  { id: 'assistant_manager', name: 'Assistant Manager', group: 'BunMasters', basePay: 20.00, expBase: 280, expRate: 0.10, requires: [{ kind: 'job', id: 'shift_leader', level: 10 }, { kind: 'skill', id: 'elbow_grease', level: 20 }] },
-  { id: 'restaurant_manager', name: 'Restaurant Manager', group: 'BunMasters', basePay: 27.00, expBase: 360, expRate: 0.10, requires: [{ kind: 'job', id: 'assistant_manager', level: 10 }] },
-  { id: 'district_manager', name: 'District Manager', group: 'BunMasters', basePay: 37.00, expBase: 470, expRate: 0.10, requires: [{ kind: 'job', id: 'restaurant_manager', level: 10 }] },
-  { id: 'regional_director', name: 'Regional Director', group: 'BunMasters', basePay: 52.00, expBase: 620, expRate: 0.10, requires: [{ kind: 'job', id: 'district_manager', level: 10 }, { kind: 'skill', id: 'elbow_grease', level: 50 }] },
-  { id: 'vp_operations', name: 'VP of Operations', group: 'BunMasters', basePay: 75.00, expBase: 820, expRate: 0.10, requires: [{ kind: 'job', id: 'regional_director', level: 10 }] },
-  { id: 'coo', name: 'COO', group: 'BunMasters', basePay: 110.00, expBase: 1100, expRate: 0.10, requires: [{ kind: 'job', id: 'vp_operations', level: 10 }, { kind: 'skill', id: 'elbow_grease', level: 100 }] },
-  { id: 'ceo', name: 'CEO', group: 'BunMasters', basePay: 160.00, expBase: 1500, expRate: 0.10, requires: [{ kind: 'job', id: 'coo', level: 10 }] },
+  { id: 'burger_flipper', name: 'Burger Flipper', group: 'BunMasters', xpConfig: 'easy', basePay: 7.25,  requires: [] },
+  { id: 'line_cook', name: 'Line Cook', group: 'BunMasters', basePay: 12.00, xpConfig: 'easy', requires: [{ kind: 'job', id: 'burger_flipper', level: 10 }] },
+  { id: 'shift_leader', name: 'Shift Leader', group: 'BunMasters', basePay: 15.50, xpConfig: 'easy', requires: [{ kind: 'job', id: 'line_cook', level: 10 }] },
+  { id: 'assistant_manager', name: 'Assistant Manager', group: 'BunMasters', basePay: 20.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'shift_leader', level: 10 }, { kind: 'skill', id: 'elbow_grease', level: 20 }] },
+  { id: 'restaurant_manager', name: 'Restaurant Manager', group: 'BunMasters', basePay: 27.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'assistant_manager', level: 10 }] },
+  { id: 'district_manager', name: 'District Manager', group: 'BunMasters', basePay: 37.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'restaurant_manager', level: 10 }] },
+  { id: 'regional_director', name: 'Regional Director', group: 'BunMasters', basePay: 52.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'district_manager', level: 10 }, { kind: 'skill', id: 'elbow_grease', level: 50 }] },
+  { id: 'vp_operations', name: 'VP of Operations', group: 'BunMasters', basePay: 75.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'regional_director', level: 10 }] },
+  { id: 'coo', name: 'COO', group: 'BunMasters', basePay: 110.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'vp_operations', level: 10 }, { kind: 'skill', id: 'elbow_grease', level: 100 }] },
+  { id: 'ceo', name: 'CEO', group: 'BunMasters', basePay: 160.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'coo', level: 10 }] },
 
   /* ---------- Military — Enlisted ---------- */
-  { id: 'mil_e1', name: 'E-1 Private', group: 'Military — Enlisted', tag: 'military', basePay: 5.00, expBase: 100, expRate: 0.10, locks: { work: 720, sleep: 360 }, requires: [{ kind: 'health', value: 50 }] },
-  { id: 'mil_e2', name: 'E-2 Private First Class', group: 'Military — Enlisted', tag: 'military', basePay: 5.50, expBase: 400, expRate: 0.12, locks: { work: 720, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e1', level: 10}, {kind: 'health', value: 100}]},
-  { id: 'mil_e3', name: 'E-3 Specialist', group: 'Military — Enlisted', tag: 'military', basePay: 6.00, expBase: 1600, expRate: 0.14, locks: { work: 720, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e2', level: 10}, {kind: 'health', value: 150 }] },
-  { id: 'mil_e4', name: 'E-4 Corporal', group: 'Military — Enlisted', tag: 'military', basePay: 7.00, expBase: 3200, expRate: 0.15, locks: { work: 660, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e3', level: 10}, {kind: 'health', value: 200 }] },
-  { id: 'mil_e5', name: 'E-5 Sergeant', group: 'Military — Enlisted', tag: 'military', basePay: 7.50, expBase: 6400, expRate: 0.16, locks: { work: 660, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e4', level: 10}, {kind: 'health', value: 250 }] },
-  { id: 'mil_e6', name: 'E-6 Staff Sergeant', group: 'Military — Enlisted', tag: 'military', basePay: 8.00, expBase: 12800, expRate: 0.17, locks: { work: 660, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e5', level: 10}, {kind: 'health', value: 300 }] },
-  { id: 'mil_e7', name: 'E-7 Sergeant First Class', group: 'Military — Enlisted', tag: 'military', basePay: 9.00, expBase: 25600, expRate: 0.18, locks: { work: 600, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_e6', level: 10}, {kind: 'health', value: 350 }] },
-  { id: 'mil_e8', name: 'E-8 Master Sergeant', group: 'Military — Enlisted', tag: 'military', basePay: 10.00, expBase: 52000, expRate: 0.19, locks: { work: 600, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_e7', level: 10}, {kind: 'health', value: 400 }] },
-  { id: 'mil_e9', name: 'E-9 Sergeant Major', group: 'Military — Enlisted', tag: 'military', basePay: 12.00, expBase: 100000, expRate: 0.20, locks: { work: 600, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_e8', level: 10}, {kind: 'health', value: 500 }] },
+  { id: 'mil_e1', name: 'E-1 Private', group: 'Military — Enlisted', tag: 'military', basePay: 5.00, xpConfig: 'easy', locks: { work: 720, sleep: 360 }, requires: [{ kind: 'health', value: 50 }] },
+  { id: 'mil_e2', name: 'E-2 Private First Class', group: 'Military — Enlisted', tag: 'military', basePay: 5.50, xpConfig: 'easy', locks: { work: 720, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e1', level: 10}, {kind: 'health', value: 100}]},
+  { id: 'mil_e3', name: 'E-3 Specialist', group: 'Military — Enlisted', tag: 'military', basePay: 6.00, xpConfig: 'easy', locks: { work: 720, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e2', level: 10}, {kind: 'health', value: 150 }] },
+  { id: 'mil_e4', name: 'E-4 Corporal', group: 'Military — Enlisted', tag: 'military', basePay: 7.00, xpConfig: 'easy', locks: { work: 660, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e3', level: 10}, {kind: 'health', value: 200 }] },
+  { id: 'mil_e5', name: 'E-5 Sergeant', group: 'Military — Enlisted', tag: 'military', basePay: 7.50, xpConfig: 'moderate', locks: { work: 660, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e4', level: 10}, {kind: 'health', value: 250 }] },
+  { id: 'mil_e6', name: 'E-6 Staff Sergeant', group: 'Military — Enlisted', tag: 'military', basePay: 8.00, xpConfig: 'moderate', locks: { work: 660, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e5', level: 10}, {kind: 'health', value: 300 }] },
+  { id: 'mil_e7', name: 'E-7 Sergeant First Class', group: 'Military — Enlisted', tag: 'military', basePay: 9.00, xpConfig: 'moderate', locks: { work: 600, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_e6', level: 10}, {kind: 'health', value: 350 }] },
+  { id: 'mil_e8', name: 'E-8 Master Sergeant', group: 'Military — Enlisted', tag: 'military', basePay: 10.00, xpConfig: 'moderate', locks: { work: 600, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_e7', level: 10}, {kind: 'health', value: 400 }] },
+  { id: 'mil_e9', name: 'E-9 Sergeant Major', group: 'Military — Enlisted', tag: 'military', basePay: 12.00, xpConfig: 'severe', locks: { work: 600, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_e8', level: 10}, {kind: 'health', value: 500 }] },
 
   /* ---------- Military — OCS ---------- */
-  { id: 'mil_ocs', name: 'Officer Candidate', group: 'Military — OCS', tag: 'military', basePay: 8.00, expBase: 4000, expRate: 0.10, locks: { work: 720, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e5', level: 10 }] },
+  { id: 'mil_ocs', name: 'Officer Candidate', group: 'Military — OCS', tag: 'military', basePay: 8.00, xpConfig: 'severe', locks: { work: 720, sleep: 360 }, requires: [{ kind: 'job', id: 'mil_e5', level: 10 }] },
 
   /* ---------- Military — Officer ---------- */
-  { id: 'mil_o1', name: 'O-1 Second Lieutenant', group: 'Military — Officer', tag: 'military', basePay: 14.00, expBase: 5000, expRate: 0.10, locks: { work: 540, sleep: 420 }, requires: [{ anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
-  { id: 'mil_o2', name: 'O-2 First Lieutenant', group: 'Military — Officer', tag: 'military', basePay: 16.00, expBase: 6200, expRate: 0.11, locks: { work: 540, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_o1', level: 10 }, { anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
-  { id: 'mil_o3', name: 'O-3 Captain', group: 'Military — Officer', tag: 'military', basePay: 18.00, expBase: 7600, expRate: 0.11, locks: { work: 540, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_o2', level: 10 }, { anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
-  { id: 'mil_o4', name: 'O-4 Major', group: 'Military — Officer', tag: 'military', basePay: 22.00, expBase: 9200, expRate: 0.12, locks: { work: 480, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o3', level: 10 }, { anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
-  { id: 'mil_o5', name: 'O-5 Lieutenant Colonel', group: 'Military — Officer', tag: 'military', basePay: 26.00, expBase: 11000, expRate: 0.12, locks: { work: 480, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o4', level: 10 }, { anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
-  { id: 'mil_o6', name: 'O-6 Colonel', group: 'Military — Officer', tag: 'military', basePay: 32.00, expBase: 13200, expRate: 0.13, locks: { work: 480, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o5', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
-  { id: 'mil_o7', name: 'O-7 Brigadier General', group: 'Military — Officer', tag: 'military', basePay: 40.00, expBase: 16000, expRate: 0.13, locks: { work: 360, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o6', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
-  { id: 'mil_o8', name: 'O-8 Major General', group: 'Military — Officer', tag: 'military', basePay: 50.00, expBase: 19500, expRate: 0.14, locks: { work: 360, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o7', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
-  { id: 'mil_o9', name: 'O-9 Lieutenant General', group: 'Military — Officer', tag: 'military', basePay: 62.00, expBase: 24000, expRate: 0.14, locks: { work: 360, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o8', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
-  { id: 'mil_o10', name: 'O-10 General', group: 'Military — Officer', tag: 'military', basePay: 80.00, expBase: 30000, expRate: 0.15, locks: { work: 360, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o9', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
+  { id: 'mil_o1', name: 'O-1 Second Lieutenant', group: 'Military — Officer', tag: 'military', basePay: 14.00, xpConfig: 'moderate', locks: { work: 540, sleep: 420 }, requires: [{ anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
+  { id: 'mil_o2', name: 'O-2 First Lieutenant', group: 'Military — Officer', tag: 'military', basePay: 16.00, xpConfig: 'moderate', locks: { work: 540, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_o1', level: 10 }, { anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
+  { id: 'mil_o3', name: 'O-3 Captain', group: 'Military — Officer', tag: 'military', basePay: 18.00, xpConfig: 'moderate', locks: { work: 540, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_o2', level: 10 }, { anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
+  { id: 'mil_o4', name: 'O-4 Major', group: 'Military — Officer', tag: 'military', basePay: 22.00, xpConfig: 'moderate', locks: { work: 480, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o3', level: 10 }, { anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
+  { id: 'mil_o5', name: 'O-5 Lieutenant Colonel', group: 'Military — Officer', tag: 'military', basePay: 26.00, xpConfig: 'severe', locks: { work: 480, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o4', level: 10 }, { anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
+  { id: 'mil_o6', name: 'O-6 Colonel', group: 'Military — Officer', tag: 'military', basePay: 32.00, xpConfig: 'severe', locks: { work: 480, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o5', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
+  { id: 'mil_o7', name: 'O-7 Brigadier General', group: 'Military — Officer', tag: 'military', basePay: 40.00, xpConfig: 'severe', locks: { work: 360, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o6', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
+  { id: 'mil_o8', name: 'O-8 Major General', group: 'Military — Officer', tag: 'military', basePay: 50.00, xpConfig: 'severe', locks: { work: 360, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o7', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
+  { id: 'mil_o9', name: 'O-9 Lieutenant General', group: 'Military — Officer', tag: 'military', basePay: 62.00, xpConfig: 'severe', locks: { work: 360, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o8', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
+  { id: 'mil_o10', name: 'O-10 General', group: 'Military — Officer', tag: 'military', basePay: 80.00, xpConfig: 'impossible', locks: { work: 360, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o9', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
 
   /* ---------- Trades ---------- */
-  { id: 'trade_laborer', name: 'Laborer', group: 'Trades', tag: 'trade', basePay: 14.00, expBase: 120, expRate: 0.10, healthPenalty: -0.04, requires: [{kind: 'health', value: 25}] },
-  { id: 'trade_construction', name: 'Construction Worker', group: 'Trades', tag: 'trade', basePay: 18.00, expBase: 170, expRate: 0.11, healthPenalty: -0.05, requires: [{ kind: 'job', id: 'trade_laborer', level: 10 }] },
-  { id: 'trade_electrician', name: 'Electrician', group: 'Trades', tag: 'trade', basePay: 22.00, expBase: 230, expRate: 0.12, healthPenalty: -0.06, requires: [{ kind: 'job', id: 'trade_construction', level: 10 }, { kind: 'skill', id: 'trade_school', level: 5 }] },
-  { id: 'trade_plumber', name: 'Plumber', group: 'Trades', tag: 'trade', basePay: 24.00, expBase: 300, expRate: 0.13, healthPenalty: -0.06, requires: [{ kind: 'job', id: 'trade_construction', level: 10 }, { kind: 'skill', id: 'trade_school', level: 8 }] },
-  { id: 'trade_foreman', name: 'Foreman', group: 'Trades', tag: 'trade', basePay: 30.00, expBase: 380, expRate: 0.14, healthPenalty: -0.03, requires: [{ anyOf: [{ kind: 'job', id: 'trade_electrician', level: 5 }, { kind: 'job', id: 'trade_plumber', level: 5 }] }, { kind: 'skill', id: 'trade_school', level: 12 }] },
-  { id: 'trade_site_manager', name: 'Site Manager', group: 'Trades', tag: 'trade', basePay: 38.00, expBase: 480, expRate: 0.15, healthPenalty: -0.02, requires: [{ kind: 'job', id: 'trade_foreman', level: 10 }, { kind: 'skill', id: 'trade_school', level: 18 }] },
-  { id: 'trade_project_manager', name: 'Project Manager', group: 'Trades', tag: 'trade', basePay: 48.00, expBase: 600, expRate: 0.16, healthPenalty: -0.01, requires: [{ kind: 'job', id: 'trade_site_manager', level: 10 }, { kind: 'skill', id: 'trade_school', level: 25 }] },
-  { id: 'trade_contractor', name: 'Contractor', group: 'Trades', tag: 'trade', basePay: 65.00, expBase: 760, expRate: 0.17, healthPenalty: 0, requires: [{ kind: 'job', id: 'trade_project_manager', level: 10 }, { kind: 'skill', id: 'trade_school', level: 32 }] },
-  { id: 'trade_master', name: 'Master Tradesman', group: 'Trades', tag: 'trade', basePay: 90.00, expBase: 950, expRate: 0.18, healthPenalty: 0, requires: [{ kind: 'job', id: 'trade_contractor', level: 10 }, { kind: 'skill', id: 'trade_school', level: 40 }] },
+  { id: 'trade_laborer', name: 'Laborer', group: 'Trades', tag: 'trade', basePay: 14.00, xpConfig: 'easy', healthPenalty: -0.04, requires: [{kind: 'health', value: 25}] },
+  { id: 'trade_construction', name: 'Construction Worker', group: 'Trades', tag: 'trade', basePay: 18.00, xpConfig: 'moderate', healthPenalty: -0.05, requires: [{ kind: 'job', id: 'trade_laborer', level: 10 }] },
+  { id: 'trade_electrician', name: 'Electrician', group: 'Trades', tag: 'trade', basePay: 22.00,  xpConfig: 'moderate', healthPenalty: -0.06, requires: [{ kind: 'job', id: 'trade_construction', level: 10 }, { kind: 'skill', id: 'trade_school', level: 5 }] },
+  { id: 'trade_plumber', name: 'Plumber', group: 'Trades', tag: 'trade', basePay: 24.00, xpConfig: 'moderate', healthPenalty: -0.06, requires: [{ kind: 'job', id: 'trade_construction', level: 10 }, { kind: 'skill', id: 'trade_school', level: 8 }] },
+  { id: 'trade_foreman', name: 'Foreman', group: 'Trades', tag: 'trade', basePay: 30.00,  xpConfig: 'moderate', healthPenalty: -0.03, requires: [{ anyOf: [{ kind: 'job', id: 'trade_electrician', level: 5 }, { kind: 'job', id: 'trade_plumber', level: 5 }] }, { kind: 'skill', id: 'trade_school', level: 12 }] },
+  { id: 'trade_site_manager', name: 'Site Manager', group: 'Trades', tag: 'trade', basePay: 38.00,  xpConfig: 'moderate', healthPenalty: -0.02, requires: [{ kind: 'job', id: 'trade_foreman', level: 10 }, { kind: 'skill', id: 'trade_school', level: 18 }] },
+  { id: 'trade_project_manager', name: 'Project Manager', group: 'Trades', tag: 'trade', basePay: 48.00,  xpConfig: 'severe', healthPenalty: -0.01, requires: [{ kind: 'job', id: 'trade_site_manager', level: 10 }, { kind: 'skill', id: 'trade_school', level: 25 }] },
+  { id: 'trade_contractor', name: 'Contractor', group: 'Trades', tag: 'trade', basePay: 65.00, xpConfig: 'severe', healthPenalty: 0, requires: [{ kind: 'job', id: 'trade_project_manager', level: 10 }, { kind: 'skill', id: 'trade_school', level: 32 }] },
+  { id: 'trade_master', name: 'Master Tradesman', group: 'Trades', tag: 'trade', basePay: 90.00, xpConfig: 'impossible', healthPenalty: 0, requires: [{ kind: 'job', id: 'trade_contractor', level: 10 }, { kind: 'skill', id: 'trade_school', level: 40 }] },
 
   /* ---------- Engineering ---------- */
-  { id: 'eng_intern', name: 'Unpaid Intern', group: 'Engineering', basePay: 0.00, expBase: 80, expRate: 0.10, requires: [] },
-  { id: 'eng_junior', name: 'Junior Engineer', group: 'Engineering', basePay: 18.00, expBase: 120, expRate: 0.11, requires: [{ kind: 'job', id: 'eng_intern', level: 10 }, { kind: 'skill', id: 'engineering', level: 5 }] },
-  { id: 'eng_engineer', name: 'Engineer', group: 'Engineering', basePay: 28.00, expBase: 180, expRate: 0.12, requires: [{ kind: 'job', id: 'eng_junior', level: 10 }, { kind: 'skill', id: 'engineering', level: 15 }] },
-  { id: 'eng_senior', name: 'Senior Engineer', group: 'Engineering', basePay: 42.00, expBase: 260, expRate: 0.13, requires: [{ kind: 'job', id: 'eng_engineer', level: 10 }, { kind: 'skill', id: 'engineering', level: 25 }] },
-  { id: 'eng_lead', name: 'Lead Engineer', group: 'Engineering', basePay: 60.00, expBase: 380, expRate: 0.14, requires: [{ kind: 'job', id: 'eng_senior', level: 10 }, { kind: 'skill', id: 'engineering', level: 35 }] },
-  { id: 'eng_manager', name: 'Engineering Manager', group: 'Engineering', basePay: 85.00, expBase: 540, expRate: 0.15, requires: [{ kind: 'job', id: 'eng_lead', level: 10 }, { kind: 'skill', id: 'engineering', level: 50 }] },
-  { id: 'eng_cto', name: 'CTO', group: 'Engineering', basePay: 130.00, expBase: 760, expRate: 0.16, requires: [{ kind: 'job', id: 'eng_manager', level: 10 }, { kind: 'skill', id: 'engineering', level: 65 }] },
+  { id: 'eng_intern', name: 'Unpaid Intern', group: 'Engineering', basePay: 0.00, xpConfig: 'moderate', requires: [] },
+  { id: 'eng_junior', name: 'Junior Engineer', group: 'Engineering', basePay: 18.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'eng_intern', level: 10 }, { kind: 'skill', id: 'engineering', level: 5 }] },
+  { id: 'eng_engineer', name: 'Engineer', group: 'Engineering', basePay: 28.00,xpConfig: 'moderate', requires: [{ kind: 'job', id: 'eng_junior', level: 10 }, { kind: 'skill', id: 'engineering', level: 15 }] },
+  { id: 'eng_senior', name: 'Senior Engineer', group: 'Engineering', basePay: 42.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'eng_engineer', level: 10 }, { kind: 'skill', id: 'engineering', level: 25 }] },
+  { id: 'eng_lead', name: 'Lead Engineer', group: 'Engineering', basePay: 60.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'eng_senior', level: 10 }, { kind: 'skill', id: 'engineering', level: 35 }] },
+  { id: 'eng_manager', name: 'Engineering Manager', group: 'Engineering', basePay: 85.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'eng_lead', level: 10 }, { kind: 'skill', id: 'engineering', level: 50 }] },
+  { id: 'eng_cto', name: 'CTO', group: 'Engineering', basePay: 130.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'eng_manager', level: 10 }, { kind: 'skill', id: 'engineering', level: 65 }] },
 
   /* ---------- Programming (Yugle) ---------- */
-  { id: 'yugle_intern', name: 'Unpaid Intern', group: 'Yugle', basePay: 0.00, expBase: 80, expRate: 0.10, requires: [{kind: 'skill', id: 'programming', level: 30}] },
-  { id: 'yugle_junior', name: 'Junior Developer', group: 'Yugle', basePay: 18.00, expBase: 120, expRate: 0.11, requires: [{ kind: 'job', id: 'yugle_intern', level: 10 }, { kind: 'skill', id: 'programming', level: 50 }] },
-  { id: 'yugle_dev', name: 'Developer', group: 'Yugle', basePay: 30.00, expBase: 180, expRate: 0.12, requires: [{ kind: 'job', id: 'yugle_junior', level: 10 }, { kind: 'skill', id: 'programming', level: 60 }] },
-  { id: 'yugle_senior', name: 'Senior Developer', group: 'Yugle', basePay: 48.00, expBase: 260, expRate: 0.13, requires: [{ kind: 'job', id: 'yugle_dev', level: 10 }, { kind: 'skill', id: 'programming', level: 70 }] },
-  { id: 'yugle_lead', name: 'Lead Developer', group: 'Yugle', basePay: 70.00, expBase: 380, expRate: 0.14, requires: [{ kind: 'job', id: 'yugle_senior', level: 10 }, { kind: 'skill', id: 'programming', level: 80 }] },
-  { id: 'yugle_manager', name: 'Engineering Manager', group: 'Yugle', basePay: 200.00, expBase: 540, expRate: 0.15, requires: [{ kind: 'job', id: 'yugle_lead', level: 10 }, { kind: 'skill', id: 'programming', level: 90 }] },
-  { id: 'yugle_cto', name: 'CTO', group: 'Yugle', basePay: 500.00, expBase: 760, expRate: 0.16, requires: [{ kind: 'job', id: 'yugle_manager', level: 10 }, { kind: 'skill', id: 'programming', level: 100 }] },
+  { id: 'yugle_intern', name: 'Unpaid Intern', group: 'Yugle', basePay: 0.00,  xpConfig: 'moderate', requires: [{kind: 'skill', id: 'programming', level: 30}] },
+  { id: 'yugle_junior', name: 'Junior Developer', group: 'Yugle', basePay: 18.00,  xpConfig: 'moderate', requires: [{ kind: 'job', id: 'yugle_intern', level: 10 }, { kind: 'skill', id: 'programming', level: 50 }] },
+  { id: 'yugle_dev', name: 'Developer', group: 'Yugle', basePay: 30.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'yugle_junior', level: 10 }, { kind: 'skill', id: 'programming', level: 60 }] },
+  { id: 'yugle_senior', name: 'Senior Developer', group: 'Yugle', basePay: 48.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'yugle_dev', level: 10 }, { kind: 'skill', id: 'programming', level: 70 }] },
+  { id: 'yugle_lead', name: 'Lead Developer', group: 'Yugle', basePay: 70.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'yugle_senior', level: 10 }, { kind: 'skill', id: 'programming', level: 80 }] },
+  { id: 'yugle_manager', name: 'Engineering Manager', group: 'Yugle', basePay: 200.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'yugle_lead', level: 10 }, { kind: 'skill', id: 'programming', level: 90 }] },
+  { id: 'yugle_cto', name: 'CTO', group: 'Yugle', basePay: 500.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'yugle_manager', level: 10 }, { kind: 'skill', id: 'programming', level: 100 }] },
 
   /* ---------- Law ---------- */
-  { id: 'law_paralegal', name: 'Paralegal', group: 'Law', basePay: 15.00, expBase: 100, expRate: 0.10, requires: [{kind: 'skill', id: 'research_methods', level: 50}]},
-  { id: 'law_clerk', name: 'Law Clerk', group: 'Law', basePay: 50.00, expBase: 140, expRate: 0.11, requires: [{ kind: 'job', id: 'law_paralegal', level: 10 }, { kind: 'skill', id: 'law', level: 30 }] },
-  { id: 'law_associate', name: 'Associate Attorney', group: 'Law', basePay: 125.00, expBase: 200, expRate: 0.12, requires: [{ kind: 'job', id: 'law_clerk', level: 10 }, { kind: 'skill', id: 'law', level: 50 }] },
-  { id: 'law_attorney', name: 'Attorney', group: 'Law', basePay: 250.00, expBase: 280, expRate: 0.13, requires: [{ kind: 'job', id: 'law_associate', level: 10 }, { kind: 'skill', id: 'law', level: 75 }] },
-  { id: 'law_senior', name: 'Senior Attorney', group: 'Law', basePay: 500.00, expBase: 400, expRate: 0.14, requires: [{ kind: 'job', id: 'law_attorney', level: 10 }, { kind: 'skill', id: 'law', level: 100 }] },
-  { id: 'law_partner', name: 'Partner', group: 'Law', basePay: 1000.00, expBase: 560, expRate: 0.15, requires: [{ kind: 'job', id: 'law_senior', level: 10 }, { kind: 'skill', id: 'law', level: 125 }] },
+  { id: 'law_paralegal', name: 'Paralegal', group: 'Law', basePay: 15.00, xpConfig: 'severe', requires: [{kind: 'skill', id: 'research_methods', level: 50}]},
+  { id: 'law_clerk', name: 'Law Clerk', group: 'Law', basePay: 50.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'law_paralegal', level: 10 }, { kind: 'skill', id: 'law', level: 30 }] },
+  { id: 'law_associate', name: 'Associate Attorney', group: 'Law', basePay: 125.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'law_clerk', level: 10 }, { kind: 'skill', id: 'law', level: 50 }] },
+  { id: 'law_attorney', name: 'Attorney', group: 'Law', basePay: 250.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'law_associate', level: 10 }, { kind: 'skill', id: 'law', level: 75 }] },
+  { id: 'law_senior', name: 'Senior Attorney', group: 'Law', basePay: 500.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'law_attorney', level: 10 }, { kind: 'skill', id: 'law', level: 100 }] },
+  { id: 'law_partner', name: 'Partner', group: 'Law', basePay: 1000.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'law_senior', level: 10 }, { kind: 'skill', id: 'law', level: 125 }] },
 
   /* ---------- Medicine ---------- */
-  { id: 'med_intern', name: 'Medical Intern', group: 'Medicine', basePay: 12.00, expBase: 120, expRate: 0.10, locks: { work: 720, sleep: 360 }, requires: [{ kind: 'skill', id: 'medicine', level: 10 }] },
-  { id: 'med_resident', name: 'Resident', group: 'Medicine', basePay: 16.00, expBase: 170, expRate: 0.11, locks: { work: 720, sleep: 360 }, requires: [{ kind: 'job', id: 'med_intern', level: 10 }, { kind: 'skill', id: 'medicine', level: 25 }] },
-  { id: 'med_physician', name: 'Physician', group: 'Medicine', basePay: 28.00, expBase: 250, expRate: 0.12, requires: [{ kind: 'job', id: 'med_resident', level: 10 }, { kind: 'skill', id: 'medicine', level: 50 }] },
-  { id: 'med_specialist', name: 'Specialist', group: 'Medicine', basePay: 45.00, expBase: 350, expRate: 0.13, requires: [{ kind: 'job', id: 'med_physician', level: 10 }, { kind: 'skill', id: 'medicine', level: 75 }] },
-  { id: 'med_chief', name: 'Chief of Medicine', group: 'Medicine', basePay: 70.00, expBase: 480, expRate: 0.14, requires: [{ kind: 'job', id: 'med_specialist', level: 10 }, { kind: 'skill', id: 'medicine', level: 100 }] },
+  { id: 'med_intern', name: 'Medical Intern', group: 'Medicine', basePay: 12.00, xpConfig: 'impossible', locks: { work: 720, sleep: 360 }, requires: [{ kind: 'skill', id: 'medicine', level: 10 }] },
+  { id: 'med_resident', name: 'Resident', group: 'Medicine', basePay: 16.00, xpConfig: 'impossible', locks: { work: 720, sleep: 360 }, requires: [{ kind: 'job', id: 'med_intern', level: 10 }, { kind: 'skill', id: 'medicine', level: 25 }] },
+  { id: 'med_physician', name: 'Physician', group: 'Medicine', basePay: 28.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'med_resident', level: 10 }, { kind: 'skill', id: 'medicine', level: 50 }] },
+  { id: 'med_specialist', name: 'Specialist', group: 'Medicine', basePay: 45.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'med_physician', level: 10 }, { kind: 'skill', id: 'medicine', level: 75 }] },
+  { id: 'med_chief', name: 'Chief of Medicine', group: 'Medicine', basePay: 70.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'med_specialist', level: 10 }, { kind: 'skill', id: 'medicine', level: 100 }] },
 
   /* ---------- Politician ---------- */
-  { id: 'pol_volunteer', name: 'Campaign Volunteer', group: 'Politician', basePay: 5.00, expBase: 80, expRate: 0.10, requires: [{kind: 'skill', id: 'ass_kissing', level:25}] },
-  { id: 'pol_council', name: 'City Council Member', group: 'Politician', basePay: 12.00, expBase: 120, expRate: 0.11, requires: [{ kind: 'job', id: 'pol_volunteer', level: 10 }, {kind: 'skill', id: 'political_science', level: 5,kind: 'skill', id: 'ass_kissing', level:50}]},
-  { id: 'pol_mayor', name: 'Mayor', group: 'Politician', basePay: 20.00, expBase: 180, expRate: 0.12, requires: [{ kind: 'job', id: 'pol_council', level: 10 }, { kind: 'skill', id: 'political_science', level: 15, kind: 'skill', id: 'ass_kissing', level:75 }] },
-  { id: 'pol_state_rep', name: 'State Representative', group: 'Politician', basePay: 32.00, expBase: 260, expRate: 0.13, requires: [{ kind: 'job', id: 'pol_mayor', level: 10 }, { kind: 'skill', id: 'political_science', level: 25, kind: 'skill', id: 'ass_kissing', level:100 }] },
-  { id: 'pol_senator', name: 'Senator', group: 'Politician', basePay: 50.00, expBase: 360, expRate: 0.14, requires: [{ kind: 'job', id: 'pol_state_rep', level: 10 }, { kind: 'skill', id: 'political_science', level: 40, kind: 'skill', id: 'ass_kissing', level:150 }] },
-  { id: 'pol_president', name: 'President', group: 'Politician', basePay: 80.00, expBase: 520, expRate: 0.15, requires: [{ kind: 'job', id: 'pol_senator', level: 10 }, { kind: 'skill', id: 'political_science', level: 100, kind: 'skill', id: 'ass_kissing', level:200 }] },
+  { id: 'pol_volunteer', name: 'Campaign Volunteer', group: 'Politician', basePay: 5.00, xpConfig: 'trivial', requires: [{kind: 'skill', id: 'ass_kissing', level:25}] },
+  { id: 'pol_council', name: 'City Council Member', group: 'Politician', basePay: 12.00, xpConfig: 'easy', requires: [{ kind: 'job', id: 'pol_volunteer', level: 10 }, {kind: 'skill', id: 'political_science', level: 5,kind: 'skill', id: 'ass_kissing', level:50}]},
+  { id: 'pol_mayor', name: 'Mayor', group: 'Politician', basePay: 20.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'pol_council', level: 10 }, { kind: 'skill', id: 'political_science', level: 15, kind: 'skill', id: 'ass_kissing', level:75 }] },
+  { id: 'pol_state_rep', name: 'State Representative', group: 'Politician', basePay: 32.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'pol_mayor', level: 10 }, { kind: 'skill', id: 'political_science', level: 25, kind: 'skill', id: 'ass_kissing', level:100 }] },
+  { id: 'pol_senator', name: 'Senator', group: 'Politician', basePay: 50.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'pol_state_rep', level: 10 }, { kind: 'skill', id: 'political_science', level: 40, kind: 'skill', id: 'ass_kissing', level:150 }] },
+  { id: 'pol_president', name: 'President', group: 'Politician', basePay: 80.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'pol_senator', level: 10 }, { kind: 'skill', id: 'political_science', level: 100, kind: 'skill', id: 'ass_kissing', level:200 }] },
+
+    /* ---------- Academia (Physics) ---------- */
+  { id: 'phys_undergrad', name: 'Undergraduate', group: 'Academia', tag: 'physics', basePay: 6.00, xpConfig: 'moderate', requires: [{ kind: 'skill', id: 'physics', level: 20 }] },
+  { id: 'phys_grad', name: 'Grad Student', group: 'Academia', tag: 'physics', basePay: 10.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'phys_undergrad', level: 10 }] },
+  { id: 'phys_postdoc', name: 'Post Doc', group: 'Academia', tag: 'physics', basePay: 20.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'phys_grad', level: 10 }, { kind: 'skill', id: 'physics', level: 30 }] },
+  { id: 'phys_asstprof', name: 'Assistant Professor', group: 'Academia', tag: 'physics', basePay: 40.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'phys_postdoc', level: 10 }, { kind: 'skill', id: 'physics', level: 45 }] },
+  { id: 'phys_assocprof', name: 'Associate Professor', group: 'Academia', tag: 'physics', basePay: 55.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'phys_asstprof', level: 10 }, { kind: 'skill', id: 'physics', level: 60 }] },
+  { id: 'phys_fullprof', name: 'Full Professor', group: 'Academia', tag: 'physics', basePay: 75.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'phys_assocprof', level: 10 }, { kind: 'skill', id: 'physics', level: 80 }] },
+  { id: 'phys_chair', name: 'Endowed Chair', group: 'Academia', tag: 'physics', basePay: 100.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'phys_fullprof', level: 10 }, { kind: 'skill', id: 'physics', level: 100 }] },
+  { id: 'phys_distinguished', name: 'Distinguished Professor', group: 'Academia', tag: 'physics', basePay: 140.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'phys_chair', level: 10 }, { kind: 'skill', id: 'physics', level: 125 }] },
 ];
 
 /* ============================================================
@@ -190,48 +221,104 @@ const JOB_DEFS = [
    ============================================================ */
 const SKILL_DEFS = [
   /* Life Skills */
-  { id: 'elbow_grease', name: 'Leadership', group: 'Life Skills',  xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', requires: [] },
-  { id: 'research_methods', name: 'Research Methods', group: 'Life Skills',  xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'researchExp', bonusBase: 0.01, bonusScale: 'linear', requires: [] },
-  { id: 'self_help', name: 'Self Help Manuals', group: 'Life Skills', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'energy', bonusBase: 0.01, bonusScale: 'linear', requires: [{ kind: 'skill', id: 'elbow_grease', level: 10 }] },
-  { id: 'meditation', name: 'Meditation', group: 'Life Skills', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'happiness', bonusBase: 0.01, bonusScale: 'linear', requires: [{ kind: 'skill', id: 'research_methods', level: 20 }] },
-  { id: 'time_management', name: 'Time Management Courses', group: 'Life Skills', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'lazingTime', bonusBase: 0.01, requires: [{ kind: 'skill', id: 'self_help', level: 30 }, { kind: 'skill', id: 'research_methods', level: 30 }] },
+  { id: 'elbow_grease', name: 'Leadership', group: 'Life Skills',   xpConfig: 'easy', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', requires: [] },
+  { id: 'research_methods', name: 'Research Methods', group: 'Life Skills',   xpConfig: 'easy', bonusType: 'researchExp', bonusBase: 0.01, bonusScale: 'linear', requires: [] },
+  { id: 'self_help', name: 'Self Help Manuals', group: 'Life Skills', xpConfig: 'moderate', bonusType: 'energy', bonusBase: 0.01, bonusScale: 'linear', requires: [{ kind: 'skill', id: 'elbow_grease', level: 10 }] },
+  { id: 'meditation', name: 'Meditation', group: 'Life Skills',  xpConfig: 'moderate', bonusType: 'happiness', bonusBase: 0.01, bonusScale: 'linear', requires: [{ kind: 'skill', id: 'research_methods', level: 20 }] },
+  { id: 'time_management', name: 'Time Management Courses', group: 'Life Skills',  xpConfig: 'moderate', bonusType: 'lazingTime', bonusBase: 0.01, requires: [{ kind: 'skill', id: 'self_help', level: 30 }, { kind: 'skill', id: 'research_methods', level: 30 }] },
 
   /* Finances */
-  { id: 'ass_kissing', name: 'Kissing Up', group: 'Finances', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', requires: [] },
-  { id: 'schmoozing', name: 'Schmoozing', group: 'Finances', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', requires: [{ kind: 'skill', id: 'ass_kissing', level: 50 }, { kind: 'skill', id: 'elbow_grease', level: 50 }] },
-  { id: 'investing', name: 'Investing', group: 'Finances', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'investApr', bonusBase: 0.001, bonusScale: 'linear', requires: [] },
-  { id: 'penny_pinching', name: 'Penny Pinching', group: 'Finances', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'costFactor', bonusBase: 0.005, bonusScale: 'linear', requires: [{ kind: 'skill', id: 'research_methods', level: 30 }] },
+  { id: 'ass_kissing', name: 'Kissing Up', group: 'Finances',  xpConfig: 'moderate', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', requires: [] },
+  { id: 'schmoozing', name: 'Schmoozing', group: 'Finances',  xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', requires: [{ kind: 'skill', id: 'ass_kissing', level: 50 }, { kind: 'skill', id: 'elbow_grease', level: 50 }] },
+  { id: 'investing', name: 'Investing', group: 'Finances',  xpConfig: 'moderate', bonusType: 'investApr', bonusBase: 0.001, bonusScale: 'linear', requires: [] },
+  { id: 'penny_pinching', name: 'Penny Pinching', group: 'Finances',  xpConfig: 'moderate', bonusType: 'costFactor', bonusBase: 0.005, bonusScale: 'linear', requires: [{ kind: 'skill', id: 'research_methods', level: 30 }] },
 
   /* College */
-  { id: 'military_science', name: 'Military Science', group: 'College', tuition: 150, xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { tag: 'military' }, requires: [] },
-  { id: 'engineering', name: 'Engineering', group: 'College', tuition: 300, xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 },xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Engineering' }, requires: [] },
-  { id: 'programming', name: 'Programming', group: 'College', tuition: 200, xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Yugle' }, requires: [] },
-  { id: 'law', name: 'Law', group: 'College', tuition: 350, expModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: ['Law', 'Politician'] }, requires: [] },
-  { id: 'medicine', name: 'Medicine', group: 'College', tuition: 400, xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Medicine' }, requires: [] },
-  { id: 'political_science', name: 'Political Science', group: 'College', tuition: 250, xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Politician' }, requires: [] },
-  { id: 'trade_school', name: 'Trade School', group: 'College', tuition: 120, xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { tag: 'trade' }, healthPenaltyReductionBase: 0.01, requires: [] },
+  { id: 'military_science', name: 'Military Science', group: 'College', tuition: 150,  xpConfig: 'severe', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { tag: 'military' }, requires: [] },
+  { id: 'engineering', name: 'Engineering', group: 'College', tuition: 300,  xpConfig: 'severe', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Engineering' }, requires: [] },
+  { id: 'programming', name: 'Programming', group: 'College', tuition: 200,  xpConfig: 'severe', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Yugle' }, requires: [] },
+  { id: 'law', name: 'Law', group: 'College', tuition: 350,  xpConfig: 'severe', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: ['Law', 'Politician'] }, requires: [] },
+  { id: 'medicine', name: 'Medicine', group: 'College', tuition: 400,  xpConfig: 'severe', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Medicine' }, requires: [] },
+  { id: 'political_science', name: 'Political Science', group: 'College', tuition: 250,  xpConfig: 'severe', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Politician' }, requires: [] },
+  { id: 'trade_school', name: 'Trade School', group: 'College', tuition: 120,  xpConfig: 'severe', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { tag: 'trade' }, healthPenaltyReductionBase: 0.01, requires: [] },
 
   /* Professional Development (free, scoped pay) */
-  { id: 'mil_pro_dev', name: 'Tactics', group: 'Professional Development', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'pay', bonusBase: 0.01, bonusScale: 'log', scope: { tag: 'military' }, requires: [{kind: 'skill', id:'military_science', level: 25}] },
-  { id: 'mil_pro_dev2', name: 'Strategy', group: 'Professional Development', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'pay', bonusBase: 0.01, bonusScale: 'log', scope: { tag: 'military' }, requires: [{kind:"skill", id:'mil_pro_dev', level:50}] },
+  { id: 'mil_pro_dev', name: 'Tactics', group: 'Professional Development',  xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'log', scope: { tag: 'military' }, requires: [{kind: 'skill', id:'military_science', level: 25}] },
+  { id: 'mil_pro_dev2', name: 'Strategy', group: 'Professional Development',  xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'log', scope: { tag: 'military' }, requires: [{kind:"skill", id:'mil_pro_dev', level:50}] },
 
-  { id: 'eng_pro_dev', name: 'Mechanics', group: 'Professional Development', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Engineering' }, requires: [{kind: 'skill', id:'engineering', level: 25}] },
-  { id: 'eng_pro_dev2', name: 'Statics', group: 'Professional Development', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'pay', bonusBase: 0.01, bonusScale: 'log', scope: { group: 'Engineering' }, requires: [{kind: 'skill', id:'engineering', level: 50}] },
+  { id: 'eng_pro_dev', name: 'Mechanics', group: 'Professional Development',  xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Engineering' }, requires: [{kind: 'skill', id:'engineering', level: 25}] },
+  { id: 'eng_pro_dev2', name: 'Statics', group: 'Professional Development',  xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'log', scope: { group: 'Engineering' }, requires: [{kind: 'skill', id:'eng_pro_dev', level: 50}] },
 
-  { id: 'prog_pro_dev', name: 'Algorithms', group: 'Professional Development', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Yugle' }, requires: [{kind: 'skill', id:'programming', level: 50}] },
-  { id: 'prog_pro_dev2', name: 'Software Engineering', group: 'Professional Development', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Yugle' }, requires: [{kind: 'skill', id:'prog_pro_dev', level: 50}] },
+  { id: 'prog_pro_dev', name: 'Algorithms', group: 'Professional Development',  xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Yugle' }, requires: [{kind: 'skill', id:'programming', level: 50}] },
+  { id: 'prog_pro_dev2', name: 'Software Engineering', group: 'Professional Development',  xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Yugle' }, requires: [{kind: 'skill', id:'prog_pro_dev', level: 50}] },
 
-  { id: 'law_pro_dev', name: 'Ethics', group: 'Professional Development', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Law' }, requires: [{kind: 'skill', id:'law', level: 50}] },
-  { id: 'law_pro_dev2', name: 'Case Law', group: 'Professional Development',xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Law' }, requires: [{kind: 'skill', id:'law_pro_dev', level: 50}] },
+  { id: 'law_pro_dev', name: 'Ethics', group: 'Professional Development',  xpConfig:'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Law' }, requires: [{kind: 'skill', id:'law', level: 50}] },
+  { id: 'law_pro_dev2', name: 'Case Law', group: 'Professional Development', xpConfig: 'moderate', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Law' }, requires: [{kind: 'skill', id:'law_pro_dev', level: 50}] },
 
-  { id: 'med_pro_dev', name: 'Residency Rotations', group: 'Professional Development', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Medicine' }, requires: [{kind: 'skill', id:'medicine', level: 50}] },
+  { id: 'med_pro_dev', name: 'Residency Rotations', group: 'Professional Development',  xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Medicine' }, requires: [{kind: 'skill', id:'medicine', level: 50}] },
+  { id: 'med_pro_dev2', name: 'Specialization', group: 'Professional Development',  xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.005, bonusScale: 'linear', scope: { group: 'Medicine' }, requires: [{kind: 'skill', id:'med_pro_dev', level: 50}] },
 
-  { id: 'pol_pro_dev', name: 'Speech Writing', group: 'Professional Development', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Politician' }, requires: [{kind: 'skill', id:'political_science', level: 50}] },
+  { id: 'pol_pro_dev', name: 'Speech Writing', group: 'Professional Development',  xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Politician' }, requires: [{kind: 'skill', id:'political_science', level: 50}] },
+  { id: 'pol_pro_dev2', name: 'Baby Kissing', group: 'Professional Development',  xpConfig: 'moderate', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Politician' }, requires: [{kind: 'skill', id:'pol_pro_dev', level: 50}] },
 
-  { id: 'trade_pro_dev', name: 'Business Management', group: 'Professional Development', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { tag: 'trade' }, requires: [{kind: 'skill', id:'trade_school', level: 50}] },
+  { id: 'trade_pro_dev', name: 'Business Management', group: 'Professional Development',  xpConfig:'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { tag: 'trade' }, requires: [{kind: 'skill', id:'trade_school', level: 50}] },
+  { id: 'trade_pro_dev2', name: 'Apprentice Training', group: 'Professional Development',  xpConfig:'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'log', scope: { tag: 'trade' }, requires: [{kind: 'skill', id:'trade_pro_dev', level: 50}] },
 
   /* Career Specials */
-  { id: 'mil_pro_dev3', name: 'Logistics', group: 'Career Specials', xpModel: 'linearBlock', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'lazingTime', bonusBase: 0.01, requires: [{kind:"skill", id:'mil_pro_dev2', level:50}] },
+  { id: 'mil_pro_dev3', name: 'Logistics', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'lazingTime', bonusBase: 0.005, requires: [{kind:"skill", id:'mil_pro_dev2', level:50}] },
+  { id: 'eng_pro_dev3', name: 'Basement Inventor', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'energy', bonusBase: 0.05, bonusScale: 'linear', scope: { group: 'Engineering' }, requires: [{kind: 'skill', id:'eng_pro_dev2', level: 50}] },
+  { id: 'prog_pro_dev3', name: 'Personal Portfolio', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'investApr', bonusBase: 0.005, bonusScale: 'linear', scope: { group: 'Yugle' }, requires: [{kind: 'skill', id:'prog_pro_dev2', level: 50}] },
+  { id: 'law_pro_dev3', name: 'Technically Correct', group: 'Career Specials', xpConfig: 'severe', bonusType: 'happiness', bonusBase: 0.005, bonusScale: 'linear', scope: { group: 'Law' }, requires: [{kind: 'skill', id:'law_pro_dev2', level: 50}] },
+  { id: 'med_pro_dev3', name: 'Savior complex', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'happiness', bonusBase: 0.005, bonusScale: 'linear', scope: { group: 'Medicine' }, requires: [{kind: 'skill', id:'med_pro_dev2', level: 50}] },
+  { id: 'pol_pro_dev3', name: 'Vote Whipping', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'pay', bonusBase: 0.005, bonusScale: 'linear', scope: { group: 'Politician' }, requires: [{kind: 'skill', id:'pol_pro_dev2', level: 50}] },
+  { id: 'trade_pro_dev3', name: 'Expansion', group: 'Career Specials',  xpConfig:'severe', bonusType: 'investApr', bonusBase: 0.005, bonusScale: 'linear', scope: { tag: 'trade' }, requires: [{kind: 'skill', id:'trade_pro_dev2', level: 50}] },
+
+    /* ---------- Physics Core ---------- */
+  { id: 'physics', name: 'Physics', group: 'College', tuition: 250, tag: 'physics', xpConfig: 'severe', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { tag: 'physics' }, requires: [] },
+
+  /* ---------- Physics Professional Development ---------- */
+  { id: 'grant_writing', name: 'Grant Writing', group: 'Professional Development', tag: 'physics', xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.02, bonusScale: 'log', scope: { tag: 'physics' }, requires: [{ kind: 'skill', id: 'physics', level: 50 }] },
+  { id: 'publish_papers', name: 'Publish Papers', group: 'Professional Development', tag: 'physics', xpConfig: 'moderate', bonusType: 'skillExp', bonusBase: 0.02, bonusScale: 'linear', scope: { tag: 'physics' }, requires: [{ kind: 'skill', id: 'grant_writing', level: 50 }] },
+
+  /* ---------- Physics Career Specials ---------- */
+  { id: 'study_skills', name: 'Study Skills', group: 'Career Specials', tag: 'physics', xpConfig: 'severe', bonusType: 'skillExp', bonusBase: 0.01, bonusScale: 'linear', requires: [{ kind: 'job', id: 'phys_undergrad', level: 10 }] },
+  { id: 'survival', name: 'Survival', group: 'Career Specials', tag: 'physics', xpConfig: 'severe', bonusType: 'costFactor', bonusBase: 0.005, bonusScale: 'linear', requires: [{ kind: 'job', id: 'phys_grad', level: 10 }] },
+  { id: 'exp_substances', name: 'Experimental Substances', group: 'Career Specials', tag: 'physics', xpConfig: 'severe', bonusType: 'happiness', bonusBase: 0.01, bonusScale: 'linear', requires: [{ kind: 'job', id: 'phys_postdoc', level: 10 }] },
+
+  /* ---------- Physics Post-Tenure ---------- */
+  { id: 'biophysics', name: 'Biophysics', group: 'Career Specials', tag: 'physics', xpConfig: 'severe', bonusType: 'healthDecay', bonusBase: 0.01, bonusScale: 'linear', requires: [{ kind: 'job', id: 'phys_asstprof', level: 10 }] },
+  { id: 'material_science', name: 'Material Science', group: 'Career Specials', tag: 'physics', xpConfig: 'severe', bonusType: 'housingBonus', bonusBase: 0.01, bonusScale: 'linear', requires: [{ kind: 'job', id: 'phys_assocprof', level: 10 }] },
+  { id: 'quantum_physics', name: 'Quantum Physics', group: 'Career Specials', tag: 'physics', xpConfig: 'severe', bonusType: 'skillExp', bonusBase: 0.02, bonusScale: 'linear', scope: { group: 'Fundamentals of Reality' }, requires: [{ kind: 'job', id: 'phys_fullprof', level: 10 }] },
+  { id: 'astrophysics', name: 'Astrophysics', group: 'Career Specials', tag: 'physics', xpConfig: 'severe', bonusType: 'happiness', bonusBase: 0.005, bonusScale: 'linear', requires: [{ kind: 'job', id: 'phys_chair', level: 10 }] },
+
+  /* ---------- Fundamentals of Reality (secret) ---------- */
+  { id: 'arrow_of_time', name: 'Arrow of Time', group: 'Fundamentals of Reality', tag: 'physics', secret: true, xpConfig: 'impossible', bonusType: 'timeBonus', bonusBase: 1, bonusScale: 'linear',
+    requires: [
+      { kind: 'skill', id: 'physics', level: 75 },
+      { kind: 'skill', id: 'research_methods', level: 30 },
+      { kind: 'skill', id: 'biophysics', level: 5 },
+      { kind: 'skill', id: 'material_science', level: 5 },
+      { kind: 'skill', id: 'quantum_physics', level: 5 },
+      { kind: 'skill', id: 'astrophysics', level: 5 },
+    ] },
+  { id: 'relativity', name: 'Relativity', group: 'Fundamentals of Reality', tag: 'physics', secret: true, xpConfig: 'impossible', bonusType: 'tickSpeed', bonusBase: 0.005, bonusScale: 'linear',
+    requires: [
+      { kind: 'skill', id: 'physics', level: 100 },
+      { kind: 'skill', id: 'research_methods', level: 50 },
+      { kind: 'skill', id: 'biophysics', level: 10 },
+      { kind: 'skill', id: 'material_science', level: 10 },
+      { kind: 'skill', id: 'quantum_physics', level: 10 },
+      { kind: 'skill', id: 'astrophysics', level: 10 },
+    ] },
+  { id: 'telomere_length', name: 'Telomere Length', group: 'Fundamentals of Reality', tag: 'physics', secret: true, xpConfig: 'impossible', bonusType: 'ageReduction', bonusBase: 1, bonusScale: 'linear',
+    requires: [
+      { kind: 'skill', id: 'physics', level: 125 },
+      { kind: 'skill', id: 'research_methods', level: 75 },
+      { kind: 'skill', id: 'biophysics', level: 20 },
+      { kind: 'skill', id: 'material_science', level: 20 },
+      { kind: 'skill', id: 'quantum_physics', level: 20 },
+      { kind: 'skill', id: 'astrophysics', level: 20 },
+    ] },
 ];
 
 /* ============================================================
@@ -252,6 +339,8 @@ const PROPERTY_DEFS = [
   { id: 'luxury_condo', name: 'Luxury Condo', upfront: 2500000, dailyCost: 2500, happiness: 1.10, energy: 0.90, timeCost: 120 },
   { id: 'mansion', name: 'Mansion', upfront: 10000000, dailyCost: 5000, happiness: 1.60, energy: 1.15, timeCost: 240 },
   { id: 'barracks', name: 'Barracks', upfront: 0, dailyCost: 0, happiness: 0.15, energy: 0.15, timeCost: 0, requiresTag: 'military' },
+  { id: 'campus_apartment', name: 'Campus Apartment', upfront: 40000, dailyCost: 400, happiness: 0.20, energy: 0.35, timeCost: 90, requiresTag: 'physics' },
+  { id: 'observatory', name: 'Private Observatory', upfront: 8000000, dailyCost: 3000, happiness: 1.20, energy: 1.00, timeCost: 90, requiresTag: 'physics' },
 ];
 
 const FOOD_DEFS = [
@@ -268,6 +357,8 @@ const FOOD_DEFS = [
   { id: 'personal_chef', name: 'Personal Chef', dailyCost: 2000, happiness: 0.95, energy: 0.90, timeCost: 0, health: 0.12 },
   { id: 'executive_catering', name: 'Executive Catering', dailyCost: 20000, happiness: 1.5, energy: 1.5, timeCost: 0, health: 0.20, requiresUnlock: 'executiveCatering' },
   { id: 'mess_hall', name: 'Mess Hall', dailyCost: 0, happiness: 0.10, energy: 0.20, timeCost: 0, health: 0.02, requiresTag: 'military' },
+  { id: 'campus_cafeteria', name: 'Campus Cafeteria', dailyCost: 30, happiness: 0.15, energy: 0.20, timeCost: 60, health: 0.02, requiresTag: 'physics' },
+  { id: 'coffee_shop', name: 'Coffee Shop Regular', dailyCost: 80, happiness: 0.35, energy: 0.50, timeCost: 30, health: -0.02, requiresTag: 'physics' }, 
 ];
 
 const EXERCISE_DEFS = [
@@ -304,6 +395,9 @@ const ITEM_DEFS = [
   { id: 'air_purifier', name: 'Air Purifier', upfront: 10000, effect: 'Health decay −10%', healthDecayMult: 0.9 },
   { id: 'bicycle', name: 'Bicycle', upfront: 5000, effect: 'Exercise time −15m/day', exerciseReduction: 15 },
   { id: 'bragging_rights', name: 'Bragging Rights', upfront: 1000000000000, effect: 'Proof of absurd wealth. (Legacy item)', meta: true },
+  { id: 'lab_notebook', name: 'Lab Notebook', upfront: 8000, effect: 'Skill XP +15%', skillXpMult: 1.15 },
+  { id: 'telescope', name: 'Telescope', upfront: 30000, effect: 'Health decay −15%', healthDecayMult: 0.85 },
+  { id: 'particle_accelerator', name: 'Particle Accelerator', upfront: 50000000, effect: 'Research XP +25%', researchXpMult: 1.25 },
 ];
 
 /* ============================================================
@@ -320,6 +414,9 @@ const CAPSTONE_UNLOCKS = {
   law_partner: { id: 'classAction', persistent: true, name: 'Class Action', desc: 'Consumables cost −50%.', req: 'Law Partner Lv 10' },
   pol_president: { id: 'charisma', persistent: true, name: 'Charisma', desc: '+15% happiness multiplier.', req: 'President Lv 10' },
   med_chief: { id: 'healthcare', persistent: true, name: 'Healthcare', desc: 'Health decay −50%.', req: 'Chief of Medicine Lv 10' },
+  phys_undergrad: { id: 'undergrad10', persistent: true, name: 'Undergraduate Education', desc: '+25% skill XP for College courses.', req: 'Undergraduate Lv 10' },
+  phys_grad: { id: 'grad10', persistent: true, name: 'Graduate Training', desc: '+25% skill XP for College courses.', req: 'Grad Student Lv 10' },
+  phys_distinguished: { id: 'nobelPrize', persistent: true, name: 'Nobel Prize', desc: '+20% research XP.', req: 'Distinguished Professor Lv 10' },
 };
 
 const ACHIEVEMENT_DEFS = Object.values(CAPSTONE_UNLOCKS);
@@ -381,8 +478,14 @@ function deathMultiplier() {
   return 1 / (1 + health / HEALTH_DEATH_SCALE);
 }
 
+function getEffectiveAgeForDeath(age) {
+  const reduction = getAgeReductionYears();
+  return Math.max(START_AGE, age - reduction);
+}
+
 function dailyDeathChance(age) {
-  const annual = Math.min(0.999999, annualDeathRate(age));
+  const effectiveAge = getEffectiveAgeForDeath(age);
+  const annual = Math.min(0.999999, annualDeathRate(effectiveAge));
   const base = 1 - Math.pow(1 - annual, 1 / DAYS_PER_YEAR);
   return Math.min(1, base * deathMultiplier());
 }
@@ -561,6 +664,7 @@ class Skill extends Progression {
     this.scope = def.scope || null;
     this.tuition = def.tuition || 0;
     this.healthPenaltyReductionBase = def.healthPenaltyReductionBase || 0;
+    this.tag = def.tag || '';
   }
 
   get bonus() {
@@ -579,9 +683,12 @@ class Skill extends Progression {
     return this.bonus;
   }
 
-  get isReduction() {
-    return this.bonusType === 'lazingTime' || this.bonusType === 'costFactor';
-  }
+get isReduction() {
+  return this.bonusType === 'lazingTime'
+      || this.bonusType === 'costFactor'
+      || this.bonusType === 'healthDecay'
+      || this.bonusType === 'tickSpeed'
+      || this.bonusType === 'ageReduction';
 }
 
 class Purchase {
@@ -699,6 +806,82 @@ function getJobExpMult(job) {
   return mult;
 }
 
+function skillMatchesSkillScope(bonusSkill, targetSkill) {
+  if (!bonusSkill.scope) return true;
+  if (!targetSkill) return false;
+  const scope = bonusSkill.scope;
+  if (scope.group) {
+    if (toArray(scope.group).includes(targetSkill.group)) return true;
+  }
+  if (scope.tag) {
+    const tags = toArray(scope.tag);
+    const skillTags = toArray(targetSkill.tag);
+    if (tags.some((t) => skillTags.includes(t))) return true;
+  }
+  return false;
+}
+
+function getSkillExpMult(targetSkill) {
+  let mult = 1;
+  for (const s of skills) {
+    if (!s.unlocked) continue;
+    if (s.bonusType !== 'skillExp') continue;
+    if (!s.scope || skillMatchesSkillScope(s, targetSkill)) {
+      mult *= (1 + s.bonus);
+    }
+  }
+  return mult;
+}
+
+function getHousingBonusMult() {
+  let sum = 0;
+  for (const s of skills) {
+    if (!s.unlocked) continue;
+    if (s.bonusType === 'housingBonus') sum += s.bonus;
+  }
+  return sum;
+}
+
+function getHealthDecayMult() {
+  let mult = 1;
+  for (const s of skills) {
+    if (!s.unlocked) continue;
+    if (s.bonusType === 'healthDecay') mult *= (1 - s.bonus);
+  }
+  return mult;
+}
+
+function getTimeBonusMinutes() {
+  let bonus = 0;
+  for (const s of skills) {
+    if (!s.unlocked) continue;
+    if (s.bonusType === 'timeBonus') bonus += s.bonus;
+  }
+  return Math.round(bonus);
+}
+
+function getMinutesPerDay() {
+  return MINUTES_PER_DAY + getTimeBonusMinutes();
+}
+
+function getTickMult() {
+  let mult = 1;
+  for (const s of skills) {
+    if (!s.unlocked) continue;
+    if (s.bonusType === 'tickSpeed') mult *= Math.pow(1 - s.bonusBase, s.level);
+  }
+  return mult;
+}
+
+function getAgeReductionYears() {
+  let bonus = 0;
+  for (const s of skills) {
+    if (!s.unlocked) continue;
+    if (s.bonusType === 'ageReduction') bonus += s.bonus;
+  }
+  return bonus;
+}
+
 function getPayBonus(job) {
   let mult = 1;
   for (const s of skills) {
@@ -719,8 +902,15 @@ function getBonus(type) {
   };
 
   if (activeProperty) {
-    if (type === 'happiness') add(activeProperty.happiness);
-    if (type === 'energy') add(activeProperty.energy);
+    const housingMult = 1 + getHousingBonusMult();
+    if (type === 'happiness') {
+      const v = activeProperty.happiness;
+      add(v > 0 ? v * housingMult : v);
+    }
+    if (type === 'energy') {
+      const v = activeProperty.energy;
+      add(v > 0 ? v * housingMult : v);
+    }
   }
   if (activeFood) {
     if (type === 'happiness') add(activeFood.happiness);
@@ -788,12 +978,31 @@ function getHappinessMultiplier() {
 
 function xpPerHour(kind, id) {
   const base = EXP_PER_HOUR_BASE * getEnergyMultiplier() * getHappinessMultiplier();
+
   if (kind === 'job') {
     const job = jobsById[id];
-    return base * getJobExpMult(job) * getExpMultiplier(id);
+    let mult = base * getJobExpMult(job) * getExpMultiplier(id);
+    if (meta.unlocks.leadership) mult *= 1.1; // existing capstone
+    return mult;
   }
-  const skillBonus = getBonus('skillExp') * getBonus('researchExp') * itemSkillXpMult() * itemResearchXpMult();
-  return base * skillBonus * getExpMultiplier(id);
+
+  const skill = skillsById[id];
+  const skillExpMult = getSkillExpMult(skill);
+  const researchExpMult = getBonus('researchExp') * itemResearchXpMult();
+  const itemSkillMult = itemSkillXpMult();
+
+  let mult = base * skillExpMult * researchExpMult * itemSkillMult * getExpMultiplier(id);
+
+  // College bonus from physics career milestones
+  if (skill && skill.group === 'College') {
+    if (meta.unlocks.undergrad10) mult *= 1.25;
+    if (meta.unlocks.grad10) mult *= 1.25;
+  }
+
+  // Nobel Prize unlock
+  if (meta.unlocks.nobelPrize) mult *= 1.20;
+
+  return mult;
 }
 
 /* ============================================================
@@ -946,7 +1155,7 @@ function getMandatoryTime() {
 }
 
 function getManualBudget() {
-  return MINUTES_PER_DAY - getLazingMinutes() - getMandatoryTime();
+  return getMinutesPerDay() - getLazingMinutes() - getMandatoryTime();
 }
 
 function getManualSum() {
@@ -979,10 +1188,10 @@ function ageParts() {
 }
 
 function healthDecayPerDay(age) {
-  //let decay = HEALTH_DECAY_BASE * (1 + annualDeathRate(age) * HEALTH_DECAY_AGE_FACTOR);
-  let decay = HEALTH_DECAY_BASE * (1 + ((age-18)**2.0)/60 * HEALTH_DECAY_AGE_FACTOR);
+  let decay = HEALTH_DECAY_BASE * (1 + ((age - 18) ** 2.0) / 60 * HEALTH_DECAY_AGE_FACTOR);
   if (meta.unlocks.healthcare) decay *= 0.5;
   decay *= itemHealthDecayMult();
+  decay *= getHealthDecayMult();
   return decay;
 }
 
@@ -1280,7 +1489,7 @@ function canEnterJob(job) {
   if (!job.locks) return true;
   const work = job.locks.work || 0;
   const sleep = job.locks.sleep || 0;
-  return getLazingMinutes() + getMandatoryTime() + work + sleep <= MINUTES_PER_DAY;
+  return getLazingMinutes() + getMandatoryTime() + work + sleep <= getMinutesPerDay();
 }
 
 function enforceActiveJobLocks() {
@@ -1513,6 +1722,10 @@ function loadLocal() {
     console.error('Load failed', err);
     return false;
   }
+}
+
+function getTickMs() {
+  return TICK_MS * getTickMult();
 }
 
 function exportSave() {
@@ -2014,7 +2227,7 @@ function makePurchaseRow(purchase, category) {
           const newMandatory = getMandatoryTime() + purchase.timeCost;
           const locks = getActiveJobLocks();
           const lockedSum = (locks.work || 0) + (locks.sleep || 0);
-          if (getLazingMinutes() + newMandatory + lockedSum > MINUTES_PER_DAY) {
+          if (getLazingMinutes() + newMandatory + lockedSum > getMinutesPerDay()) {
             showToast(`Not enough time in the day for ${purchase.name}`, 'locked');
             return;
           }
@@ -2054,7 +2267,7 @@ function makePurchaseRow(purchase, category) {
       const newMandatory = computeMandatoryTime(newProp, newFood);
       const locks = getActiveJobLocks();
       const lockedSum = (locks.work || 0) + (locks.sleep || 0);
-      if (getLazingMinutes() + newMandatory + lockedSum > MINUTES_PER_DAY) {
+      if (getLazingMinutes() + newMandatory + lockedSum > getMinutesPerDay()) {
         showToast(`Not enough time in the day for ${purchase.name}`, 'locked');
         return;
       }
@@ -2461,6 +2674,11 @@ const BONUS_LABELS = {
   jobExp: 'Job XP', skillExp: 'Skill XP', researchExp: 'Research XP',
   pay: 'Pay', happiness: 'Happiness', energy: 'Energy',
   costFactor: 'Costs', lazingTime: 'Lazing Time', investApr: 'APR',
+  healthDecay: 'Health Decay',
+  housingBonus: 'Housing Bonus',
+  timeBonus: 'Minutes/Day',
+  tickSpeed: 'Tick Speed',
+  ageReduction: 'Age Reduction',
 };
 
 function updateJobRow(refs) {
@@ -2849,11 +3067,14 @@ function render() {
   healthValueEl.textContent = health.toFixed(1);
   const dailyChance = dailyDeathChance(years);
   const annualPct = (1 - Math.pow(1 - dailyChance, DAYS_PER_YEAR)) * 100;
-  const baselinePct = annualDeathRate(years) * 100;
+  const baselinePct = annualDeathRate(getEffectiveAgeForDeath(years)) * 100;
   healthDeathEl.textContent = `Death ${annualPct.toFixed(1)}%/yr`;
   healthDeathEl.title = `Annual death chance: ${annualPct.toFixed(3)}% (health multiplier ×${deathMultiplier().toFixed(2)})`;
   healthDeathEl.classList.toggle('low', annualPct > baselinePct);
   healthDeathEl.classList.toggle('high', annualPct < baselinePct);
+
+  const footEl = document.querySelector('.sidebar-foot');
+  if (footEl) footEl.textContent = `1 day ≈ ${Math.round(getTickMs())} ms · Space to pause/resume`;
 
   const activeJob = jobsById[activeJobId];
   const activeSkill = skillsById[activeSkillId];
@@ -2873,7 +3094,7 @@ function render() {
 
   for (const cat of CATEGORIES) {
     const m = minutesFor(cat);
-    segs[cat.id].style.width = (m / MINUTES_PER_DAY * 100) + '%';
+    segs[cat.id].style.width = (m / getMinutesPerDay() * 100) + '%';
     const r = rows[cat.id];
     r.allocEl.textContent = fmt(m);
 
@@ -2906,16 +3127,20 @@ let acc = 0;
 function loop(now) {
   const dt = Math.min(now - lastTime, 1000);
   lastTime = now;
+
   let dirty = false;
+  const tick = getTickMs();
+
   if (!paused && !deathPending) {
     acc += dt;
-    while (acc >= TICK_MS) {
-      acc -= TICK_MS;
+    while (acc >= tick) {
+      acc -= tick;
       stepDay();
       dirty = true;
       if (deathPending) break;
     }
   }
+
   if (dirty) render();
   requestAnimationFrame(loop);
 }
