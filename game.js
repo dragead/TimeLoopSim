@@ -52,7 +52,7 @@ const TABS = [
 /* ============================================================
    XP CURVES
    ============================================================ */
-const DEFAULT_XP_MODEL = 'exponential'; // 'exponential' | 'linearBlock'
+const DEFAULT_XP_MODEL = 'exponential'; // 'exponential' | 'linearBlock')
 
 // Named presets for the linear-block model. Assign via `xpConfig: 'moderate'`
 // on any job/skill def. Shape is fixed (interval 10, rate 20%); tiers scale
@@ -115,17 +115,17 @@ function computeXpNeeded(currentLevel, def) {
    JOB Definitions
    ============================================================ */
 const JOB_DEFS = [
-  /* ---------- BunMasters ---------- */
-  { id: 'burger_flipper', name: 'Burger Flipper', group: 'BunMasters', xpConfig: 'easy', basePay: 7.25,  requires: [] },
-  { id: 'line_cook', name: 'Line Cook', group: 'BunMasters', basePay: 12.00, xpConfig: 'easy', requires: [{ kind: 'job', id: 'burger_flipper', level: 10 }] },
-  { id: 'shift_leader', name: 'Shift Leader', group: 'BunMasters', basePay: 15.50, xpConfig: 'easy', requires: [{ kind: 'job', id: 'line_cook', level: 10 }] },
-  { id: 'assistant_manager', name: 'Assistant Manager', group: 'BunMasters', basePay: 20.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'shift_leader', level: 10 }, { kind: 'skill', id: 'elbow_grease', level: 20 }] },
-  { id: 'restaurant_manager', name: 'Restaurant Manager', group: 'BunMasters', basePay: 27.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'assistant_manager', level: 10 }] },
-  { id: 'district_manager', name: 'District Manager', group: 'BunMasters', basePay: 37.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'restaurant_manager', level: 10 }] },
-  { id: 'regional_director', name: 'Regional Director', group: 'BunMasters', basePay: 52.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'district_manager', level: 10 }, { kind: 'skill', id: 'elbow_grease', level: 50 }] },
-  { id: 'vp_operations', name: 'VP of Operations', group: 'BunMasters', basePay: 75.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'regional_director', level: 10 }] },
-  { id: 'coo', name: 'COO', group: 'BunMasters', basePay: 110.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'vp_operations', level: 10 }, { kind: 'skill', id: 'elbow_grease', level: 100 }] },
-  { id: 'ceo', name: 'CEO', group: 'BunMasters', basePay: 160.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'coo', level: 10 }] },
+  /* ---------- Burger Dictator ---------- */
+  { id: 'burger_flipper', name: 'Burger Flipper', group: 'Burger Dictator', xpConfig: 'trivial', basePay: 7.25,  requires: [] },
+  { id: 'line_cook', name: 'Line Cook', group: 'Burger Dictator', basePay: 12.00, xpConfig: 'easy', requires: [{ kind: 'job', id: 'burger_flipper', level: 10 }] },
+  { id: 'shift_leader', name: 'Shift Leader', group: 'Burger Dictator', basePay: 15.50, xpConfig: 'easy', requires: [{ kind: 'job', id: 'line_cook', level: 10 }] },
+  { id: 'assistant_manager', name: 'Assistant Manager', group: 'Burger Dictator', basePay: 20.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'shift_leader', level: 10 }, { kind: 'skill', id: 'elbow_grease', level: 20 }] },
+  { id: 'restaurant_manager', name: 'Restaurant Manager', group: 'Burger Dictator', basePay: 27.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'assistant_manager', level: 10 }] },
+  { id: 'district_manager', name: 'District Manager', group: 'Burger Dictator', basePay: 37.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'restaurant_manager', level: 10 }] },
+  { id: 'regional_director', name: 'Regional Director', group: 'Burger Dictator', basePay: 52.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'district_manager', level: 10 }, { kind: 'skill', id: 'elbow_grease', level: 50 }] },
+  { id: 'vp_operations', name: 'VP of Operations', group: 'Burger Dictator', basePay: 75.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'regional_director', level: 10 }] },
+  { id: 'coo', name: 'COO', group: 'Burger Dictator', basePay: 110.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'vp_operations', level: 10 }, { kind: 'skill', id: 'elbow_grease', level: 100 }] },
+  { id: 'ceo', name: 'CEO', group: 'Burger Dictator', basePay: 160.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'coo', level: 10 }] },
 
   /* ---------- Military — Enlisted ---------- */
   { id: 'mil_e1', name: 'E-1 Private', group: 'Military — Enlisted', tag: 'military', basePay: 5.00, xpConfig: 'easy', locks: { work: 720, sleep: 360 }, requires: [{ kind: 'health', value: 50 }] },
@@ -144,14 +144,14 @@ const JOB_DEFS = [
   /* ---------- Military — Officer ---------- */
   { id: 'mil_o1', name: 'O-1 Second Lieutenant', group: 'Military — Officer', tag: 'military', basePay: 14.00, xpConfig: 'moderate', locks: { work: 540, sleep: 420 }, requires: [{ anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
   { id: 'mil_o2', name: 'O-2 First Lieutenant', group: 'Military — Officer', tag: 'military', basePay: 16.00, xpConfig: 'moderate', locks: { work: 540, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_o1', level: 10 }, { anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
-  { id: 'mil_o3', name: 'O-3 Captain', group: 'Military — Officer', tag: 'military', basePay: 18.00, xpConfig: 'moderate', locks: { work: 540, sleep: 420 }, requires: [{ kind: 'job', id: 'mil_o2', level: 10 }, { anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
-  { id: 'mil_o4', name: 'O-4 Major', group: 'Military — Officer', tag: 'military', basePay: 22.00, xpConfig: 'moderate', locks: { work: 480, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o3', level: 10 }, { anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
-  { id: 'mil_o5', name: 'O-5 Lieutenant Colonel', group: 'Military — Officer', tag: 'military', basePay: 26.00, xpConfig: 'severe', locks: { work: 480, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o4', level: 10 }, { anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
-  { id: 'mil_o6', name: 'O-6 Colonel', group: 'Military — Officer', tag: 'military', basePay: 32.00, xpConfig: 'severe', locks: { work: 480, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o5', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
-  { id: 'mil_o7', name: 'O-7 Brigadier General', group: 'Military — Officer', tag: 'military', basePay: 40.00, xpConfig: 'severe', locks: { work: 360, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o6', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
-  { id: 'mil_o8', name: 'O-8 Major General', group: 'Military — Officer', tag: 'military', basePay: 50.00, xpConfig: 'severe', locks: { work: 360, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o7', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
-  { id: 'mil_o9', name: 'O-9 Lieutenant General', group: 'Military — Officer', tag: 'military', basePay: 62.00, xpConfig: 'severe', locks: { work: 360, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o8', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
-  { id: 'mil_o10', name: 'O-10 General', group: 'Military — Officer', tag: 'military', basePay: 80.00, xpConfig: 'impossible', locks: { work: 360, sleep: 480 }, requires: [{ kind: 'job', id: 'mil_o9', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
+  { id: 'mil_o3', name: 'O-3 Captain', group: 'Military — Officer', tag: 'military', basePay: 18.00, xpConfig: 'moderate', locks: { work: 540}, requires: [{ kind: 'job', id: 'mil_o2', level: 10 }, { anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
+  { id: 'mil_o4', name: 'O-4 Major', group: 'Military — Officer', tag: 'military', basePay: 22.00, xpConfig: 'moderate', locks: { work: 480}, requires: [{ kind: 'job', id: 'mil_o3', level: 10 }, { anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
+  { id: 'mil_o5', name: 'O-5 Lieutenant Colonel', group: 'Military — Officer', tag: 'military', basePay: 26.00, xpConfig: 'severe', locks: { work: 480 }, requires: [{ kind: 'job', id: 'mil_o4', level: 10 }, { anyOf: [{ kind: 'skill', id: 'military_science', level: 30 }, { kind: 'job', id: 'mil_ocs', level: 10 }] }] },
+  { id: 'mil_o6', name: 'O-6 Colonel', group: 'Military — Officer', tag: 'military', basePay: 32.00, xpConfig: 'severe', locks: { work: 480 }, requires: [{ kind: 'job', id: 'mil_o5', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
+  { id: 'mil_o7', name: 'O-7 Brigadier General', group: 'Military — Officer', tag: 'military', basePay: 40.00, xpConfig: 'severe', locks: { work: 360}, requires: [{ kind: 'job', id: 'mil_o6', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
+  { id: 'mil_o8', name: 'O-8 Major General', group: 'Military — Officer', tag: 'military', basePay: 50.00, xpConfig: 'severe', locks: { work: 360 }, requires: [{ kind: 'job', id: 'mil_o7', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
+  { id: 'mil_o9', name: 'O-9 Lieutenant General', group: 'Military — Officer', tag: 'military', basePay: 62.00, xpConfig: 'severe', locks: { work: 360 }, requires: [{ kind: 'job', id: 'mil_o8', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
+  { id: 'mil_o10', name: 'O-10 General', group: 'Military — Officer', tag: 'military', basePay: 80.00, xpConfig: 'impossible', locks: { work: 360}, requires: [{ kind: 'job', id: 'mil_o9', level: 10 }, { kind: 'skill', id: 'military_science', level: 100 }] },
 
   /* ---------- Trades ---------- */
   { id: 'trade_laborer', name: 'Laborer', group: 'Trades', tag: 'trade', basePay: 14.00, xpConfig: 'easy', healthPenalty: -0.04, requires: [{kind: 'health', value: 25}] },
@@ -173,14 +173,14 @@ const JOB_DEFS = [
   { id: 'eng_manager', name: 'Engineering Manager', group: 'Engineering', basePay: 85.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'eng_lead', level: 10 }, { kind: 'skill', id: 'engineering', level: 50 }] },
   { id: 'eng_cto', name: 'CTO', group: 'Engineering', basePay: 130.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'eng_manager', level: 10 }, { kind: 'skill', id: 'engineering', level: 65 }] },
 
-  /* ---------- Programming (Yugle) ---------- */
-  { id: 'yugle_intern', name: 'Unpaid Intern', group: 'Yugle', basePay: 0.00,  xpConfig: 'moderate', requires: [{kind: 'skill', id: 'programming', level: 30}] },
-  { id: 'yugle_junior', name: 'Junior Developer', group: 'Yugle', basePay: 18.00,  xpConfig: 'moderate', requires: [{ kind: 'job', id: 'yugle_intern', level: 10 }, { kind: 'skill', id: 'programming', level: 50 }] },
-  { id: 'yugle_dev', name: 'Developer', group: 'Yugle', basePay: 30.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'yugle_junior', level: 10 }, { kind: 'skill', id: 'programming', level: 60 }] },
-  { id: 'yugle_senior', name: 'Senior Developer', group: 'Yugle', basePay: 48.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'yugle_dev', level: 10 }, { kind: 'skill', id: 'programming', level: 70 }] },
-  { id: 'yugle_lead', name: 'Lead Developer', group: 'Yugle', basePay: 70.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'yugle_senior', level: 10 }, { kind: 'skill', id: 'programming', level: 80 }] },
-  { id: 'yugle_manager', name: 'Engineering Manager', group: 'Yugle', basePay: 200.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'yugle_lead', level: 10 }, { kind: 'skill', id: 'programming', level: 90 }] },
-  { id: 'yugle_cto', name: 'CTO', group: 'Yugle', basePay: 500.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'yugle_manager', level: 10 }, { kind: 'skill', id: 'programming', level: 100 }] },
+  /* ---------- Programming (Daintree Web Serverces) ---------- */
+  { id: 'DWS_intern', name: 'Unpaid Intern', group: 'DWS', basePay: 0.00,  xpConfig: 'moderate', requires: [{kind: 'skill', id: 'programming', level: 30}] },
+  { id: 'DWS_junior', name: 'Junior Developer', group: 'DWS', basePay: 18.00,  xpConfig: 'moderate', requires: [{ kind: 'job', id: 'DWS_intern', level: 10 }, { kind: 'skill', id: 'programming', level: 50 }] },
+  { id: 'DWS_dev', name: 'Developer', group: 'DWS', basePay: 30.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'DWS_junior', level: 10 }, { kind: 'skill', id: 'programming', level: 60 }] },
+  { id: 'DWS_senior', name: 'Senior Developer', group: 'DWS', basePay: 48.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'DWS_dev', level: 10 }, { kind: 'skill', id: 'programming', level: 70 }] },
+  { id: 'DWS_lead', name: 'Lead Developer', group: 'DWS', basePay: 70.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'DWS_senior', level: 10 }, { kind: 'skill', id: 'programming', level: 80 }] },
+  { id: 'DWS_manager', name: 'Engineering Manager', group: 'DWS', basePay: 200.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'DWS_lead', level: 10 }, { kind: 'skill', id: 'programming', level: 90 }] },
+  { id: 'DWS_cto', name: 'CTO', group: 'DWS', basePay: 500.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'DWS_manager', level: 10 }, { kind: 'skill', id: 'programming', level: 100 }] },
 
   /* ---------- Law ---------- */
   { id: 'law_paralegal', name: 'Paralegal', group: 'Law', basePay: 15.00, xpConfig: 'severe', requires: [{kind: 'skill', id: 'research_methods', level: 50}]},
@@ -221,10 +221,10 @@ const JOB_DEFS = [
    ============================================================ */
 const SKILL_DEFS = [
   /* Life Skills */
-  { id: 'elbow_grease', name: 'Leadership', group: 'Life Skills',   xpConfig: 'easy', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', requires: [] },
-  { id: 'research_methods', name: 'Research Methods', group: 'Life Skills',   xpConfig: 'easy', bonusType: 'researchExp', bonusBase: 0.01, bonusScale: 'linear', requires: [] },
-  { id: 'self_help', name: 'Self Help Manuals', group: 'Life Skills', xpConfig: 'moderate', bonusType: 'energy', bonusBase: 0.01, bonusScale: 'linear', requires: [{ kind: 'skill', id: 'elbow_grease', level: 10 }] },
-  { id: 'meditation', name: 'Meditation', group: 'Life Skills',  xpConfig: 'moderate', bonusType: 'happiness', bonusBase: 0.01, bonusScale: 'linear', requires: [{ kind: 'skill', id: 'research_methods', level: 20 }] },
+  { id: 'elbow_grease', name: 'Leadership', group: 'Life Skills',   xpConfig: 'trivial', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', requires: [] },
+  { id: 'research_methods', name: 'Research Methods', group: 'Life Skills',   xpConfig: 'trivial', bonusType: 'researchExp', bonusBase: 0.01, bonusScale: 'linear', requires: [] },
+  { id: 'self_help', name: 'Self Help Manuals', group: 'Life Skills', xpConfig: 'easy', bonusType: 'energy', bonusBase: 0.01, bonusScale: 'linear', requires: [{ kind: 'skill', id: 'elbow_grease', level: 10 }] },
+  { id: 'meditation', name: 'Meditation', group: 'Life Skills',  xpConfig: 'easy', bonusType: 'happiness', bonusBase: 0.01, bonusScale: 'linear', requires: [{ kind: 'skill', id: 'research_methods', level: 20 }] },
   { id: 'time_management', name: 'Time Management Courses', group: 'Life Skills',  xpConfig: 'moderate', bonusType: 'lazingTime', bonusBase: 0.01, requires: [{ kind: 'skill', id: 'self_help', level: 30 }, { kind: 'skill', id: 'research_methods', level: 30 }] },
 
   /* Finances */
@@ -235,8 +235,8 @@ const SKILL_DEFS = [
 
   /* College */
   { id: 'military_science', name: 'Military Science', group: 'College', tuition: 150,  xpConfig: 'severe', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { tag: 'military' }, requires: [] },
-  { id: 'engineering', name: 'Engineering', group: 'College', tuition: 300,  xpConfig: 'severe', xpConfig: { startCost: 100, gainPerLevel: 100, changeInterval: 10, slopeChangeRate: 0.20 }, bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Engineering' }, requires: [] },
-  { id: 'programming', name: 'Programming', group: 'College', tuition: 200,  xpConfig: 'severe', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Yugle' }, requires: [] },
+  { id: 'engineering', name: 'Engineering', group: 'College', tuition: 300,  xpConfig: 'severe', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Engineering' }, requires: [] },
+  { id: 'programming', name: 'Programming', group: 'College', tuition: 200,  xpConfig: 'severe', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'DWS' }, requires: [] },
   { id: 'law', name: 'Law', group: 'College', tuition: 350,  xpConfig: 'severe', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: ['Law', 'Politician'] }, requires: [] },
   { id: 'medicine', name: 'Medicine', group: 'College', tuition: 400,  xpConfig: 'severe', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Medicine' }, requires: [] },
   { id: 'political_science', name: 'Political Science', group: 'College', tuition: 250,  xpConfig: 'severe', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Politician' }, requires: [] },
@@ -249,8 +249,8 @@ const SKILL_DEFS = [
   { id: 'eng_pro_dev', name: 'Mechanics', group: 'Professional Development',  xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Engineering' }, requires: [{kind: 'skill', id:'engineering', level: 25}] },
   { id: 'eng_pro_dev2', name: 'Statics', group: 'Professional Development',  xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'log', scope: { group: 'Engineering' }, requires: [{kind: 'skill', id:'eng_pro_dev', level: 50}] },
 
-  { id: 'prog_pro_dev', name: 'Algorithms', group: 'Professional Development',  xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Yugle' }, requires: [{kind: 'skill', id:'programming', level: 50}] },
-  { id: 'prog_pro_dev2', name: 'Software Engineering', group: 'Professional Development',  xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Yugle' }, requires: [{kind: 'skill', id:'prog_pro_dev', level: 50}] },
+  { id: 'prog_pro_dev', name: 'Algorithms', group: 'Professional Development',  xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'DWS' }, requires: [{kind: 'skill', id:'programming', level: 50}] },
+  { id: 'prog_pro_dev2', name: 'Software Engineering', group: 'Professional Development',  xpConfig: 'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'DWS' }, requires: [{kind: 'skill', id:'prog_pro_dev', level: 50}] },
 
   { id: 'law_pro_dev', name: 'Ethics', group: 'Professional Development',  xpConfig:'moderate', bonusType: 'pay', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Law' }, requires: [{kind: 'skill', id:'law', level: 50}] },
   { id: 'law_pro_dev2', name: 'Case Law', group: 'Professional Development', xpConfig: 'moderate', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { group: 'Law' }, requires: [{kind: 'skill', id:'law_pro_dev', level: 50}] },
@@ -267,7 +267,7 @@ const SKILL_DEFS = [
   /* Career Specials */
   { id: 'mil_pro_dev3', name: 'Logistics', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'lazingTime', bonusBase: 0.005, requires: [{kind:"skill", id:'mil_pro_dev2', level:50}] },
   { id: 'eng_pro_dev3', name: 'Basement Inventor', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'energy', bonusBase: 0.05, bonusScale: 'linear', scope: { group: 'Engineering' }, requires: [{kind: 'skill', id:'eng_pro_dev2', level: 50}] },
-  { id: 'prog_pro_dev3', name: 'Personal Portfolio', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'investApr', bonusBase: 0.005, bonusScale: 'linear', scope: { group: 'Yugle' }, requires: [{kind: 'skill', id:'prog_pro_dev2', level: 50}] },
+  { id: 'prog_pro_dev3', name: 'Personal Portfolio', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'investApr', bonusBase: 0.005, bonusScale: 'linear', scope: { group: 'DWS' }, requires: [{kind: 'skill', id:'prog_pro_dev2', level: 50}] },
   { id: 'law_pro_dev3', name: 'Technically Correct', group: 'Career Specials', xpConfig: 'severe', bonusType: 'happiness', bonusBase: 0.005, bonusScale: 'linear', scope: { group: 'Law' }, requires: [{kind: 'skill', id:'law_pro_dev2', level: 50}] },
   { id: 'med_pro_dev3', name: 'Savior complex', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'happiness', bonusBase: 0.005, bonusScale: 'linear', scope: { group: 'Medicine' }, requires: [{kind: 'skill', id:'med_pro_dev2', level: 50}] },
   { id: 'pol_pro_dev3', name: 'Vote Whipping', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'pay', bonusBase: 0.005, bonusScale: 'linear', scope: { group: 'Politician' }, requires: [{kind: 'skill', id:'pol_pro_dev2', level: 50}] },
@@ -409,7 +409,7 @@ const CAPSTONE_UNLOCKS = {
   trade_master: { id: 'diyer', persistent: true, name: 'DIYer', desc: 'Property daily costs −50%.', req: 'Master Tradesman Lv 10' },
   mil_e9: { id: 'leadership', persistent: true, name: 'Leadership', desc: '+10% job XP.', req: 'E-9 Sergeant Major Lv 10' },
   mil_o10: { id: 'commandPresence', persistent: true, name: 'Command Presence', desc: '+0.20 happiness.', req: 'O-10 General Lv 10' },
-  yugle_cto: { id: 'studyAutomation', persistent: true, name: 'Study Planning', desc: 'Unlocks the study queue.', req: 'Yugle CTO Lv 10' },
+  DWS_cto: { id: 'studyAutomation', persistent: true, name: 'Study Planning', desc: 'Unlocks the study queue.', req: 'DWS CTO Lv 10' },
   eng_cto: { id: 'processAutomation', persistent: true, name: 'Process Optimization', desc: '−10% mandatory time.', req: 'Engineering CTO Lv 10' },
   law_partner: { id: 'classAction', persistent: true, name: 'Class Action', desc: 'Consumables cost −50%.', req: 'Law Partner Lv 10' },
   pol_president: { id: 'charisma', persistent: true, name: 'Charisma', desc: '+15% happiness multiplier.', req: 'President Lv 10' },
