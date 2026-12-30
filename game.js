@@ -683,12 +683,13 @@ class Skill extends Progression {
     return this.bonus;
   }
 
-get isReduction() {
-  return this.bonusType === 'lazingTime'
-      || this.bonusType === 'costFactor'
-      || this.bonusType === 'healthDecay'
-      || this.bonusType === 'tickSpeed'
-      || this.bonusType === 'ageReduction';
+  get isReduction() {
+    return this.bonusType === 'lazingTime'
+        || this.bonusType === 'costFactor'
+        || this.bonusType === 'healthDecay'
+        || this.bonusType === 'tickSpeed'
+        || this.bonusType === 'ageReduction';
+  }
 }
 
 class Purchase {
