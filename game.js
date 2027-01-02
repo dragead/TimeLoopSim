@@ -58,11 +58,11 @@ const DEFAULT_XP_MODEL = 'exponential'; // 'exponential' | 'linearBlock')
 // on any job/skill def. Shape is fixed (interval 10, rate 20%); tiers scale
 // magnitude by 2x each.
 const XP_PRESETS = {
-  trivial:    { startCost:  50, gainPerLevel:  50, changeInterval: 50, slopeChangeRate: 1.00 },
-  easy:       { startCost: 100, gainPerLevel: 100, changeInterval: 25, slopeChangeRate: 1.00 },
-  moderate:   { startCost: 200, gainPerLevel: 200, changeInterval: 10, slopeChangeRate: 1.00 },
-  severe:     { startCost: 400, gainPerLevel: 400, changeInterval: 5, slopeChangeRate: 1.00 },
-  impossible: { startCost: 800, gainPerLevel: 800, changeInterval: 2, slopeChangeRate: 1.00 },
+  trivial:    { startCost:  50, gainPerLevel:  25, changeInterval: 50, slopeChangeRate: 0.50 },
+  easy:       { startCost: 100, gainPerLevel: 75, changeInterval: 25, slopeChangeRate: 0.75 },
+  moderate:   { startCost: 250, gainPerLevel: 200, changeInterval: 10, slopeChangeRate: 1.00 },
+  severe:     { startCost: 500, gainPerLevel: 500, changeInterval: 5, slopeChangeRate: 1.25 },
+  impossible: { startCost: 1000, gainPerLevel: 1000, changeInterval: 2, slopeChangeRate: 1.50 },
 };
 
 const DEFAULT_LINEAR_BLOCK_CONFIG = XP_PRESETS.moderate;
@@ -126,6 +126,23 @@ const JOB_DEFS = [
   { id: 'vp_operations', name: 'VP of Operations', group: 'Burger Dictator', basePay: 75.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'regional_director', level: 10 }] },
   { id: 'coo', name: 'COO', group: 'Burger Dictator', basePay: 110.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'vp_operations', level: 10 }, { kind: 'skill', id: 'elbow_grease', level: 100 }] },
   { id: 'ceo', name: 'CEO', group: 'Burger Dictator', basePay: 160.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'coo', level: 10 }] },
+
+  /* ----------- AstralDollars Coffee ---------- */
+  { id: 'barista', name: 'Barista', group: 'AstralDollars', xpConfig: 'trivial', basePay: 7.25,  requires: [] },
+  { id: 'senbarista', name: 'Senior Barista', group: 'AstralDollars', xpConfig: 'trivial', basePay: 10.00,  requires: [{ kind: 'job', id: 'barista', level: 10 }] },
+  { id: 'Cook', name: 'Pastry Slinger', group: 'AstralDollars', xpConfig: 'easy', basePay: 15.00,  requires: [{ kind: 'job', id: 'senbarista', level: 10 }] },
+  { id: 'Caf_shift_leader', name: 'Shift Leader', group: 'AstralDollars', basePay: 18.00, xpConfig: 'easy', requires: [{ kind: 'job', id: 'Cook', level: 10 }] },
+  { id: 'Caf_assistant_manager', name: 'Assistant Manager', group: 'AstralDollars', basePay: 25.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'Caf_shift_leader', level: 10 }, {kind: 'skill', id: 'elbow_grease', level:15}]},
+  { id: 'Caf_store_manager', name: 'Store Manager', group: 'AstralDollars', basePay: 35.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'Caf_assistant_manager', level: 10 }, {kind: 'skill', id: 'elbow_grease', level:25}]},
+  { id: 'Caf_district_manager', name: 'District Manager', group: 'AstralDollars', basePay: 50.00, xpConfig: 'moderate', requires: [{ kind: 'job', id: 'Caf_store_manager', level: 10 }, {kind: 'skill', id: 'elbow_grease', level:35}]},
+  { id: 'Caf_regional_director', name: 'Regional Director', group: 'AstralDollars', basePay: 73.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'Caf_district_manager', level: 10 }, {kind: 'skill', id: 'elbow_grease', level:45}]},
+  { id: 'Caf_VP', name: 'VP', group: 'AstralDollars',basePay: 105.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'Caf_regional_director', level: 10 }, {kind: 'skill', id: 'elbow_grease', level:55}]},
+  { id: 'Caf_Pres', name: 'President', group: 'AstralDollars', basePay: 150.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'Caf_VP', level: 25 }, {kind: 'skill', id: 'elbow_grease', level:65}]},
+  { id: 'Coffee_Master', name: 'Coffee Master', group: 'AstralDollars',secret: true, basePay: 250.00, xpConfig: 'severe', requires: [{ kind: 'job', id: 'Caf_Pres', level: 50 }]},
+  { id: 'Coffee_Magnate', name: 'Coffee Magnate', group: 'AstralDollars',secret: true, basePay: 500.00, xpConfig: 'impossible', requires: [{ kind: 'job', id: 'Coffee_Master', level: 25 }]},
+
+
+ 
 
   /* ---------- Military — Enlisted ---------- */
   { id: 'mil_e1', name: 'E-1 Private', group: 'Military — Enlisted', tag: 'military', basePay: 5.00, xpConfig: 'easy', locks: { work: 720, sleep: 360 }, requires: [{ kind: 'health', value: 50 }] },
@@ -266,12 +283,12 @@ const SKILL_DEFS = [
 
   /* Career Specials */
   { id: 'mil_pro_dev3', name: 'Logistics', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'lazingTime', bonusBase: 0.005, requires: [{kind:"skill", id:'mil_pro_dev2', level:50}] },
-  { id: 'eng_pro_dev3', name: 'Basement Inventor', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'energy', bonusBase: 0.05, bonusScale: 'linear', scope: { group: 'Engineering' }, requires: [{kind: 'skill', id:'eng_pro_dev2', level: 50}] },
-  { id: 'prog_pro_dev3', name: 'Personal Portfolio', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'investApr', bonusBase: 0.005, bonusScale: 'linear', scope: { group: 'DWS' }, requires: [{kind: 'skill', id:'prog_pro_dev2', level: 50}] },
-  { id: 'law_pro_dev3', name: 'Technically Correct', group: 'Career Specials', xpConfig: 'severe', bonusType: 'happiness', bonusBase: 0.005, bonusScale: 'linear', scope: { group: 'Law' }, requires: [{kind: 'skill', id:'law_pro_dev2', level: 50}] },
-  { id: 'med_pro_dev3', name: 'Savior complex', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'happiness', bonusBase: 0.005, bonusScale: 'linear', scope: { group: 'Medicine' }, requires: [{kind: 'skill', id:'med_pro_dev2', level: 50}] },
+  { id: 'eng_pro_dev3', name: 'Basement Inventor', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'energy', bonusBase: 0.005, bonusScale: 'linear', requires: [{kind: 'skill', id:'eng_pro_dev2', level: 50}] },
+  { id: 'prog_pro_dev3', name: 'Personal Portfolio', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'investApr', bonusBase: 0.0005, bonusScale: 'linear', requires: [{kind: 'skill', id:'prog_pro_dev2', level: 50}] },
+  { id: 'law_pro_dev3', name: 'Technically Correct', group: 'Career Specials', xpConfig: 'severe', bonusType: 'happiness', bonusBase: 0.005, bonusScale: 'linear', requires: [{kind: 'skill', id:'law_pro_dev2', level: 50}] },
+  { id: 'med_pro_dev3', name: 'Savior complex', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'happiness', bonusBase: 0.005, bonusScale: 'linear', requires: [{kind: 'skill', id:'med_pro_dev2', level: 50}] },
   { id: 'pol_pro_dev3', name: 'Vote Whipping', group: 'Career Specials',  xpConfig: 'severe', bonusType: 'pay', bonusBase: 0.005, bonusScale: 'linear', scope: { group: 'Politician' }, requires: [{kind: 'skill', id:'pol_pro_dev2', level: 50}] },
-  { id: 'trade_pro_dev3', name: 'Expansion', group: 'Career Specials',  xpConfig:'severe', bonusType: 'investApr', bonusBase: 0.005, bonusScale: 'linear', scope: { tag: 'trade' }, requires: [{kind: 'skill', id:'trade_pro_dev2', level: 50}] },
+  { id: 'trade_pro_dev3', name: 'Expansion', group: 'Career Specials',  xpConfig:'severe', bonusType: 'investApr', bonusBase: 0.0005, bonusScale: 'linear', requires: [{kind: 'skill', id:'trade_pro_dev2', level: 50}] },
 
     /* ---------- Physics Core ---------- */
   { id: 'physics', name: 'Physics', group: 'College', tuition: 250, tag: 'physics', xpConfig: 'severe', bonusType: 'jobExp', bonusBase: 0.01, bonusScale: 'linear', scope: { tag: 'physics' }, requires: [] },
@@ -385,19 +402,35 @@ const SERVICE_DEFS = [
 ];
 
 const ITEM_DEFS = [
-  { id: 'rice_cooker', name: 'Modern Kitchen', upfront: 50000, effect: 'Food time −15m/day', foodReduction: 15 },
-  { id: 'robot_vacuum', name: 'Robot Vacuum', upfront: 10000, effect: 'Chores −15m/day', choresReduction: 15 },
-  { id: 'dishwasher', name: 'New Appliances', upfront: 50000, effect: 'Chores −15m/day', choresReduction: 15 },
-  { id: 'espresso', name: 'Espresso Machine', upfront: 6000, effect: 'Optimal sleep −0.5h', sleepShift: -0.5 },
-  { id: 'home_gym', name: 'Home Gym', upfront: 20000, effect: 'Exercise health gain +20%', exerciseHealthMult: 1.2 },
-  { id: 'bookshelf', name: 'Bookshelf', upfront: 4000, effect: 'Skill XP +10%', skillXpMult: 1.1 },
-  { id: 'laptop', name: 'Laptop', upfront: 15000, effect: 'Research XP +25%', researchXpMult: 1.25 },
-  { id: 'air_purifier', name: 'Air Purifier', upfront: 10000, effect: 'Health decay −10%', healthDecayMult: 0.9 },
+  
+  { id: 'pans', name: 'Stainless Steel Pans', upfront: 10000, effect: 'Food time −15m/day', foodReduction: 15, requires: [{ kind: 'job', id: 'burger_flipper', level: 10 }] },
+  { id: 'mod_kitch', name: 'Modern Kitchen', upfront: 50000, effect: 'Food time −15m/day', foodReduction: 15, requires: [{ kind: 'job', id: 'line_cook', level: 10 }] },
+
+  { id: 'robot_vacuum', name: 'Robot Vacuum', upfront: 10000, effect: 'Chores −15m/day', choresReduction: 15, requires: [{ kind: 'skill', id: 'self_help_manuals', level: 10 }]},
+  { id: 'dishwasher', name: 'New Appliances', upfront: 50000, effect: 'Chores −15m/day', choresReduction: 15, requires: [{ kind: 'job', id: 'burger_flipper', level: 25 }] },
+
+  { id: 'espresso', name: 'Espresso Machine', upfront: 6000, effect: 'Optimal sleep −0.5h', sleepShift: -0.5, requires: [{ kind: 'job', id: 'barista', level: 25 }] },
+  { id: 'gourmetshit', name: "Gourmet Coffee", upfront: 60000, effect: 'Optimal sleep -0.5h', sleepShift: -0.5, requires: [{kind: 'job', id: 'Caf_store_manager', level:25}]},
+  { id: 'experimental', name: "Hyper-Caffinated Brew", upfront: 6000000, meta: true, secret: true, effect: 'Optimal sleep -2.0h', sleepShift: -2.0, requires: [{kind: 'job', id: 'Coffee_Magnate', level:25}]},
+
+  { id: 'mediation_book', name: "Meditation 4 idiots: the complete collection", upfront: 20000, effect: 'Happiness +10%', happiness: 0.10, requires: [{ kind: 'item', id: 'bookshelf'}]},
+
+  { id: 'energy_book', name: "Power up! Volume 67", upfront: 20000, effect: 'Energy +10%', energy: 0.10, requires: [{ kind: 'item', id: 'bookshelf'}]},
+
+  { id: 'air_purifier', name: 'Air Purifier', upfront: 10000, effect: 'Health decay −10%', healthDecayMult: 0.9, requires: [{ kind: 'job', id: 'med_intern', level: 10 }] },
+  { id: 'telescope', name: 'Telescope', upfront: 30000, effect: 'Health decay −15%', healthDecayMult: 0.85, requires: [{ kind: 'skill', id: 'physics', level: 25 }] },
+
   { id: 'bicycle', name: 'Bicycle', upfront: 5000, effect: 'Exercise time −15m/day', exerciseReduction: 15 },
+  { id: 'home_gym', name: 'Home Gym', upfront: 20000, effect: 'Exercise health gain +20%', exerciseHealthMult: 1.2 },
+
+  { id: 'bookshelf', name: 'Bookshelf', upfront: 4000, effect: 'Skill XP +10%', skillXpMult: 1.1, requires: [{ kind: 'skill', id: 'research_methods', level: 10 }] },
+  { id: 'lab_notebook', name: 'Lab Notebook', upfront: 8000, effect: 'Skill XP +15%', skillXpMult: 1.15, requires: [{ kind: 'skill', id: 'research_methods', level: 25 }] },
+  { id: 'particle_accelerator', name: 'Particle Accelerator', upfront: 50000000, effect: 'Research XP +25%', researchXpMult: 1.25, requires: [{ kind: 'skill', id: 'physics', level: 75 }] },
+  { id: 'laptop', name: 'Laptop', upfront: 15000, effect: 'Research XP +25%', researchXpMult: 1.25, requires: [{ kind: 'skill', id: 'research_methods', level: 50 }] },
+
+
   { id: 'bragging_rights', name: 'Bragging Rights', upfront: 1000000000000, effect: 'Proof of absurd wealth. (Legacy item)', meta: true },
-  { id: 'lab_notebook', name: 'Lab Notebook', upfront: 8000, effect: 'Skill XP +15%', skillXpMult: 1.15 },
-  { id: 'telescope', name: 'Telescope', upfront: 30000, effect: 'Health decay −15%', healthDecayMult: 0.85 },
-  { id: 'particle_accelerator', name: 'Particle Accelerator', upfront: 50000000, effect: 'Research XP +25%', researchXpMult: 1.25 },
+
 ];
 
 /* ============================================================
@@ -532,6 +565,10 @@ function checkSingleRequirement(r) {
   if (r.kind === 'health') {
     return health >= r.value;
   }
+    if (r.kind === 'item') {
+    const it = purchasesById[r.id];
+    return !!it && it.owned;
+  }
   return true;
 }
 
@@ -551,6 +588,10 @@ function requirementRatioSingle(r) {
   if (r.kind === 'health') {
     if (r.value <= 0) return 1;
     return Math.max(0, Math.min(1, health / r.value));
+  }
+    if (r.kind === 'item') {
+    const it = purchasesById[r.id];
+    return it && it.owned ? 1 : 0;
   }
   const target = r.kind === 'job' ? jobsById[r.id] : skillsById[r.id];
   if (!target) return 0;
@@ -578,6 +619,11 @@ function requirementsText(reqs) {
     }
     if (r.kind === 'health') {
       return `Health ${r.value} (now ${health.toFixed(1)})`;
+    }
+    if (r.kind === 'item') {
+      const it = purchasesById[r.id];
+      const name = it ? it.name : r.id;
+      return `Item: ${name} (${it && it.owned ? 'owned' : 'not owned'})`;
     }
     const target = r.kind === 'skill' ? skillsById[r.id] : jobsById[r.id];
     const name = target ? target.name : r.id;
@@ -717,6 +763,7 @@ class Purchase {
     this.requiresUnlock = def.requiresUnlock || '';
     this.isMeta = !!def.meta;
     this.owned = this.upfront === 0;
+    this.requires = def.requires || [];
   }
 
   get dailyCost() {
@@ -921,6 +968,11 @@ function getBonus(type) {
     if (!activeConsumableIds.has(k.id)) continue;
     if (type === 'happiness') add(k.happiness);
     if (type === 'energy') add(k.energy);
+  }
+    for (const it of items) {
+    if (!it.owned) continue;
+    if (type === 'happiness') add(it.happiness);
+    if (type === 'energy') add(it.energy);
   }
   if (type === 'energy') {
     add(health * HEALTH_ENERGY_PER_POINT);
@@ -1515,6 +1567,7 @@ function isPurchaseVisible(p) {
   if (p.requiresUnlock) {
     if (!(perLifeUnlocks.has(p.requiresUnlock) || meta.unlocks[p.requiresUnlock])) return false;
   }
+  if (p.requires && p.requires.length > 0 && !checkRequires(p.requires)) return false;
   return true;
 }
 
